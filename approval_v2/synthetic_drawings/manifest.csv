@@ -1,0 +1,51 @@
+﻿sample_id,layout_type,layout_desc,file,page_images,pages,row_count,table_page,split_after_row
+draw_t1_01,T1,"한 페이지, 한 셀에 한 줄",synthetic_drawings/T1/draw_t1_01.png,synthetic_drawings/T1/draw_t1_01.png,1,4,1,
+draw_t1_02,T1,"한 페이지, 한 셀에 한 줄",synthetic_drawings/T1/draw_t1_02.png,synthetic_drawings/T1/draw_t1_02.png,1,8,1,
+draw_t1_03,T1,"한 페이지, 한 셀에 한 줄",synthetic_drawings/T1/draw_t1_03.png,synthetic_drawings/T1/draw_t1_03.png,1,3,1,
+draw_t1_04,T1,"한 페이지, 한 셀에 한 줄",synthetic_drawings/T1/draw_t1_04.png,synthetic_drawings/T1/draw_t1_04.png,1,4,1,
+draw_t1_05,T1,"한 페이지, 한 셀에 한 줄",synthetic_drawings/T1/draw_t1_05.png,synthetic_drawings/T1/draw_t1_05.png,1,7,1,
+draw_t1_06,T1,"한 페이지, 한 셀에 한 줄",synthetic_drawings/T1/draw_t1_06.png,synthetic_drawings/T1/draw_t1_06.png,1,6,1,
+draw_t1_07,T1,"한 페이지, 한 셀에 한 줄",synthetic_drawings/T1/draw_t1_07.png,synthetic_drawings/T1/draw_t1_07.png,1,6,1,
+draw_t1_08,T1,"한 페이지, 한 셀에 한 줄",synthetic_drawings/T1/draw_t1_08.png,synthetic_drawings/T1/draw_t1_08.png,1,7,1,
+draw_t1_09,T1,"한 페이지, 한 셀에 한 줄",synthetic_drawings/T1/draw_t1_09.png,synthetic_drawings/T1/draw_t1_09.png,1,8,1,
+draw_t1_10,T1,"한 페이지, 한 셀에 한 줄",synthetic_drawings/T1/draw_t1_10.png,synthetic_drawings/T1/draw_t1_10.png,1,5,1,
+draw_t2_01,T2,"한 페이지, item 열 넓음, 한 셀에 여러 줄",synthetic_drawings/T2/draw_t2_01.png,synthetic_drawings/T2/draw_t2_01.png,1,6,1,
+draw_t2_02,T2,"한 페이지, item 열 넓음, 한 셀에 여러 줄",synthetic_drawings/T2/draw_t2_02.png,synthetic_drawings/T2/draw_t2_02.png,1,5,1,
+draw_t2_03,T2,"한 페이지, item 열 넓음, 한 셀에 여러 줄",synthetic_drawings/T2/draw_t2_03.png,synthetic_drawings/T2/draw_t2_03.png,1,7,1,
+draw_t2_04,T2,"한 페이지, item 열 넓음, 한 셀에 여러 줄",synthetic_drawings/T2/draw_t2_04.png,synthetic_drawings/T2/draw_t2_04.png,1,7,1,
+draw_t2_05,T2,"한 페이지, item 열 넓음, 한 셀에 여러 줄",synthetic_drawings/T2/draw_t2_05.png,synthetic_drawings/T2/draw_t2_05.png,1,4,1,
+draw_t2_06,T2,"한 페이지, item 열 넓음, 한 셀에 여러 줄",synthetic_drawings/T2/draw_t2_06.png,synthetic_drawings/T2/draw_t2_06.png,1,3,1,
+draw_t2_07,T2,"한 페이지, item 열 넓음, 한 셀에 여러 줄",synthetic_drawings/T2/draw_t2_07.png,synthetic_drawings/T2/draw_t2_07.png,1,6,1,
+draw_t2_08,T2,"한 페이지, item 열 넓음, 한 셀에 여러 줄",synthetic_drawings/T2/draw_t2_08.png,synthetic_drawings/T2/draw_t2_08.png,1,5,1,
+draw_t2_09,T2,"한 페이지, item 열 넓음, 한 셀에 여러 줄",synthetic_drawings/T2/draw_t2_09.png,synthetic_drawings/T2/draw_t2_09.png,1,5,1,
+draw_t2_10,T2,"한 페이지, item 열 넓음, 한 셀에 여러 줄",synthetic_drawings/T2/draw_t2_10.png,synthetic_drawings/T2/draw_t2_10.png,1,6,1,
+draw_t3_01,T3,표가 두 번째 장에 있음,synthetic_drawings/T3/draw_t3_01.pdf,synthetic_drawings/T3/draw_t3_01_p1.png;synthetic_drawings/T3/draw_t3_01_p2.png,2,5,2,
+draw_t3_02,T3,표가 두 번째 장에 있음,synthetic_drawings/T3/draw_t3_02.pdf,synthetic_drawings/T3/draw_t3_02_p1.png;synthetic_drawings/T3/draw_t3_02_p2.png,2,8,2,
+draw_t3_03,T3,표가 두 번째 장에 있음,synthetic_drawings/T3/draw_t3_03.pdf,synthetic_drawings/T3/draw_t3_03_p1.png;synthetic_drawings/T3/draw_t3_03_p2.png,2,5,2,
+draw_t3_04,T3,표가 두 번째 장에 있음,synthetic_drawings/T3/draw_t3_04.pdf,synthetic_drawings/T3/draw_t3_04_p1.png;synthetic_drawings/T3/draw_t3_04_p2.png,2,8,2,
+draw_t3_05,T3,표가 두 번째 장에 있음,synthetic_drawings/T3/draw_t3_05.pdf,synthetic_drawings/T3/draw_t3_05_p1.png;synthetic_drawings/T3/draw_t3_05_p2.png,2,3,2,
+draw_t3_06,T3,표가 두 번째 장에 있음,synthetic_drawings/T3/draw_t3_06.pdf,synthetic_drawings/T3/draw_t3_06_p1.png;synthetic_drawings/T3/draw_t3_06_p2.png,2,4,2,
+draw_t3_07,T3,표가 두 번째 장에 있음,synthetic_drawings/T3/draw_t3_07.pdf,synthetic_drawings/T3/draw_t3_07_p1.png;synthetic_drawings/T3/draw_t3_07_p2.png,2,4,2,
+draw_t3_08,T3,표가 두 번째 장에 있음,synthetic_drawings/T3/draw_t3_08.pdf,synthetic_drawings/T3/draw_t3_08_p1.png;synthetic_drawings/T3/draw_t3_08_p2.png,2,8,2,
+draw_t3_09,T3,표가 두 번째 장에 있음,synthetic_drawings/T3/draw_t3_09.pdf,synthetic_drawings/T3/draw_t3_09_p1.png;synthetic_drawings/T3/draw_t3_09_p2.png,2,7,2,
+draw_t3_10,T3,표가 두 번째 장에 있음,synthetic_drawings/T3/draw_t3_10.pdf,synthetic_drawings/T3/draw_t3_10_p1.png;synthetic_drawings/T3/draw_t3_10_p2.png,2,6,2,
+draw_t4_01,T4,"표 아래 줄글(설명, 카피라이트) 있음",synthetic_drawings/T4/draw_t4_01.png,synthetic_drawings/T4/draw_t4_01.png,1,5,1,
+draw_t4_02,T4,"표 아래 줄글(설명, 카피라이트) 있음",synthetic_drawings/T4/draw_t4_02.png,synthetic_drawings/T4/draw_t4_02.png,1,4,1,
+draw_t4_03,T4,"표 아래 줄글(설명, 카피라이트) 있음",synthetic_drawings/T4/draw_t4_03.png,synthetic_drawings/T4/draw_t4_03.png,1,4,1,
+draw_t4_04,T4,"표 아래 줄글(설명, 카피라이트) 있음",synthetic_drawings/T4/draw_t4_04.png,synthetic_drawings/T4/draw_t4_04.png,1,6,1,
+draw_t4_05,T4,"표 아래 줄글(설명, 카피라이트) 있음",synthetic_drawings/T4/draw_t4_05.png,synthetic_drawings/T4/draw_t4_05.png,1,4,1,
+draw_t4_06,T4,"표 아래 줄글(설명, 카피라이트) 있음",synthetic_drawings/T4/draw_t4_06.png,synthetic_drawings/T4/draw_t4_06.png,1,5,1,
+draw_t4_07,T4,"표 아래 줄글(설명, 카피라이트) 있음",synthetic_drawings/T4/draw_t4_07.png,synthetic_drawings/T4/draw_t4_07.png,1,5,1,
+draw_t4_08,T4,"표 아래 줄글(설명, 카피라이트) 있음",synthetic_drawings/T4/draw_t4_08.png,synthetic_drawings/T4/draw_t4_08.png,1,4,1,
+draw_t4_09,T4,"표 아래 줄글(설명, 카피라이트) 있음",synthetic_drawings/T4/draw_t4_09.png,synthetic_drawings/T4/draw_t4_09.png,1,3,1,
+draw_t4_10,T4,"표 아래 줄글(설명, 카피라이트) 있음",synthetic_drawings/T4/draw_t4_10.png,synthetic_drawings/T4/draw_t4_10.png,1,6,1,
+draw_t5_01,T5,표가 두 장으로 나뉨,synthetic_drawings/T5/draw_t5_01.pdf,synthetic_drawings/T5/draw_t5_01_p1.png;synthetic_drawings/T5/draw_t5_01_p2.png,2,29,1,25
+draw_t5_02,T5,표가 두 장으로 나뉨,synthetic_drawings/T5/draw_t5_02.pdf,synthetic_drawings/T5/draw_t5_02_p1.png;synthetic_drawings/T5/draw_t5_02_p2.png,2,26,1,25
+draw_t5_03,T5,표가 두 장으로 나뉨,synthetic_drawings/T5/draw_t5_03.pdf,synthetic_drawings/T5/draw_t5_03_p1.png;synthetic_drawings/T5/draw_t5_03_p2.png,2,34,1,25
+draw_t5_04,T5,표가 두 장으로 나뉨,synthetic_drawings/T5/draw_t5_04.pdf,synthetic_drawings/T5/draw_t5_04_p1.png;synthetic_drawings/T5/draw_t5_04_p2.png,2,29,1,25
+draw_t5_05,T5,표가 두 장으로 나뉨,synthetic_drawings/T5/draw_t5_05.pdf,synthetic_drawings/T5/draw_t5_05_p1.png;synthetic_drawings/T5/draw_t5_05_p2.png,2,29,1,25
+draw_t5_06,T5,표가 두 장으로 나뉨,synthetic_drawings/T5/draw_t5_06.pdf,synthetic_drawings/T5/draw_t5_06_p1.png;synthetic_drawings/T5/draw_t5_06_p2.png,2,33,1,25
+draw_t5_07,T5,표가 두 장으로 나뉨,synthetic_drawings/T5/draw_t5_07.pdf,synthetic_drawings/T5/draw_t5_07_p1.png;synthetic_drawings/T5/draw_t5_07_p2.png,2,33,1,25
+draw_t5_08,T5,표가 두 장으로 나뉨,synthetic_drawings/T5/draw_t5_08.pdf,synthetic_drawings/T5/draw_t5_08_p1.png;synthetic_drawings/T5/draw_t5_08_p2.png,2,31,1,25
+draw_t5_09,T5,표가 두 장으로 나뉨,synthetic_drawings/T5/draw_t5_09.pdf,synthetic_drawings/T5/draw_t5_09_p1.png;synthetic_drawings/T5/draw_t5_09_p2.png,2,33,1,25
+draw_t5_10,T5,표가 두 장으로 나뉨,synthetic_drawings/T5/draw_t5_10.pdf,synthetic_drawings/T5/draw_t5_10_p1.png;synthetic_drawings/T5/draw_t5_10_p2.png,2,28,1,25

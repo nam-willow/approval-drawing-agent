@@ -1,0 +1,7 @@
+{
+  "status": "보류",
+  "sample": "sample_normal",
+  "hold_reasons": [
+    "1행: 항목 'usl' 없음"
+  ]
+}

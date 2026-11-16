@@ -1,0 +1,10 @@
+﻿sample_id,row_no,item,lsl,usl,typ,Instrument Measuring,remark,guarantee,item__type,lsl__type,usl__type,typ__type,Instrument Measuring__type,remark__type,guarantee__type
+sample_normal,1,스테인리스 브라켓 A,12.5,14.0,13,버니어캘리퍼스,0,출하 기준 충족,str,float,float,int,str,int,str
+sample_normal,2,알루미늄 커버 B,3,7,5.2,마이크로미터,재측정 불필요,기준 내 보증,str,int,int,float,str,str,str
+sample_normal,3,플라스틱 캡 C,0.8,1.6,1.1,게이지 핀,2,보증 기간 12개월,str,float,float,float,str,int,str
+sample_confusion,1,스테인리스 브라켓 A,12.5,14.0,13,버니어캘리퍼스,0,출하 기준 충족,str,float,float,int,str,int,str
+sample_confusion,2,알루미늄 커버 B,3,7,5.2,마이크로미터,재측정 불필요,기준 내 보증,str,int,int,float,str,str,str
+sample_confusion,3,플라스틱 캡 C,0.8,1.6,1.1,게이지 핀,2,보증 기간 12개월,str,float,float,float,str,int,str
+sample_missing,1,스테인리스 브라켓 A,12.5,14.0,13,버니어캘리퍼스,0,출하 기준 충족,str,float,float,int,str,int,str
+sample_missing,2,알루미늄 커버 B,3,7,5.2,마이크로미터,재측정 불필요,기준 내 보증,str,int,int,float,str,str,str
+sample_missing,3,플라스틱 캡 C,0.8,1.6,1.1,게이지 핀,2,보증 기간 12개월,str,float,float,float,str,int,str

@@ -1,0 +1,28 @@
+{
+  "synthetic": true,
+  "note": "합성 도면의 정답 표. 생성 시점의 값과 기준 타입을 담음. 기대 결과(기대 불일치, 기대 보류)는 포함하지 않음 (WORKFLOW 1단계에서 사람이 작성).",
+  "basis_type_source": "정답 표 (DB 사용 여부는 미정)",
+  "samples": {
+    "sample_normal": {
+      "table": [
+        {"item": "스테인리스 브라켓 A", "lsl": 12.5, "usl": 14.0, "typ": 13, "Instrument Measuring": "버니어캘리퍼스", "remark": 0, "guarantee": "출하 기준 충족"},
+        {"item": "알루미늄 커버 B", "lsl": 3, "usl": 7, "typ": 5.2, "Instrument Measuring": "마이크로미터", "remark": "재측정 불필요", "guarantee": "기준 내 보증"},
+        {"item": "플라스틱 캡 C", "lsl": 0.8, "usl": 1.6, "typ": 1.1, "Instrument Measuring": "게이지 핀", "remark": 2, "guarantee": "보증 기간 12개월"}
+      ]
+    },
+    "sample_confusion": {
+      "table": [
+        {"item": "스테인리스 브라켓 A", "lsl": 12.5, "usl": 14.0, "typ": 13, "Instrument Measuring": "버니어캘리퍼스", "remark": 0, "guarantee": "출하 기준 충족"},
+        {"item": "알루미늄 커버 B", "lsl": 3, "usl": 7, "typ": 5.2, "Instrument Measuring": "마이크로미터", "remark": "재측정 불필요", "guarantee": "기준 내 보증"},
+        {"item": "플라스틱 캡 C", "lsl": 0.8, "usl": 1.6, "typ": 1.1, "Instrument Measuring": "게이지 핀", "remark": 2, "guarantee": "보증 기간 12개월"}
+      ]
+    },
+    "sample_missing": {
+      "table": [
+        {"item": "스테인리스 브라켓 A", "lsl": 12.5, "usl": 14.0, "typ": 13, "Instrument Measuring": "버니어캘리퍼스", "remark": 0, "guarantee": "출하 기준 충족"},
+        {"item": "알루미늄 커버 B", "lsl": 3, "usl": 7, "typ": 5.2, "Instrument Measuring": "마이크로미터", "remark": "재측정 불필요", "guarantee": "기준 내 보증"},
+        {"item": "플라스틱 캡 C", "lsl": 0.8, "usl": 1.6, "typ": 1.1, "Instrument Measuring": "게이지 핀", "remark": 2, "guarantee": "보증 기간 12개월"}
+      ]
+    }
+  }
+}

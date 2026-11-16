@@ -1,0 +1,110 @@
+# 승인원서 도면 추출 에이전트와 기준값 비교
+
+승인원서 도면에서 VLM 에이전트가 검사 기준표 값을 읽고, 규칙 스크립트가 기준값과 비교해 **값이 다른 항목만 사람이 확인하도록** 알려주는 프로젝트입니다.
+
+> 상태: 초안, 미검증. 합성 자료만 사용합니다 (실제 승인원서와 도면은 쓰지 않음).
+> 정확도, 놓친 오류 비율, 시간 절감은 아직 측정하지 않았고 주장하지 않습니다.
+
+---
+
+## 무엇을 하나
+
+| 단계 | 담당 | 하는 일 | 결과 |
+|---|---|---|---|
+| 4 | **AI 에이전트** (`approval-extractor`, Claude Code Sub Agent) | 도면 이미지에서 7개 항목 값을 읽음. 읽기 어려운 칸은 null과 불확실 목록에 기록. 기준값은 보지 않음 | `extracted_v2/<sample_id>.json` |
+| 5 | **규칙** (`compare_approval_v3.py`) | 추출값과 기준값을 비교해 값 불일치 목록과 보류 목록 작성 | 결과 JSON |
+| 6~8 | **사람** | 불일치를 도면과 대조해 판정, 원인 분류, 검증 상태 판정 | 확인 기록 |
+
+추출 항목 7개: `item`, `lsl`, `usl`, `typ`, `Instrument Measuring`, `remark`, `guarantee`
+
+전체 흐름과 보류 규칙은 [approval_v2/WORKFLOW_수정본_v2.md](approval_v2/WORKFLOW_수정본_v2.md), 운영 지침과 결정 기록은 [CLAUDE.md](CLAUDE.md)에 있습니다.
+
+### 비교 정책 v2
+- 값만 판정합니다. 숫자든 문자열이든 값이 같으면 일치입니다 (1234와 "1234", 13과 13.0은 일치).
+- 숫자와 글자가 섞이면 불일치입니다 (1234와 "가나다라").
+- 문자열은 앞뒤 공백만 제거하고 대소문자는 구분합니다.
+- 행은 순서로 맞추고, item이 다르면 보류합니다.
+
+---
+
+## 폴더 구조
+
+```
+.claude/agents/approval-extractor.md   추출 에이전트 정의 (Sub Agent, v2.1)
+CLAUDE.md                              Claude Code 운영 지침과 결정 기록
+approval_v2/                           현재 버전
+  WORKFLOW_수정본_v2.md                워크플로우 (정책 v2)
+  RUN_RECORD_v2.md                     실행 기록 (draw_t1_01 첫 추출, 판단 D1~D8)
+  compare_approval_v3.py               비교 스크립트 (정책 v2)
+  compare_approval_v2.py               이전 비교 스크립트 (정책 v1, 재현용)
+  make_synthetic_drawings.py           합성 도면 생성기
+  synthetic_drawings/T1~T5/            합성 도면 50장 (유형 5개 × 10장)
+  reference/                           기준값 (정답) 파일. 에이전트 읽기 금지
+  CHANGES_v2.md, CHANGES_v3.md         변경 기록
+extracted_v2/                          에이전트 추출 결과
+v0_before/                             원본 (PRD, 최초 워크플로우, 수정 전 자료)
+approval_v1/, v1_new/, results_v1/     v1 (JSON 복사 방식) 자료와 결과
+```
+
+### 합성 도면 레이아웃 유형
+| 유형 | 모양 | 파일 |
+|---|---|---|
+| T1 | 한 페이지, 한 셀에 한 줄 | PNG |
+| T2 | item 열 넓음, 셀 안 여러 줄 | PNG |
+| T3 | 표가 두 번째 장 | PDF + 페이지별 PNG |
+| T4 | 표 아래 줄글 (비고, 카피라이트) | PNG |
+| T5 | 표가 두 장으로 나뉨 | PDF + 페이지별 PNG |
+
+---
+
+## 실행 방법
+
+### 준비
+- Python 3.11 이상
+- 패키지 설치:
+  ```bash
+  pip install -r requirements.txt
+  ```
+- 에이전트 실행에는 Claude Code가 필요합니다. 이 폴더를 Claude Code로 열면 `.claude/agents/approval-extractor.md`가 Sub Agent로 잡힙니다.
+
+### 1. 합성 도면 만들기 (이미 생성되어 있음)
+```bash
+python approval_v2/make_synthetic_drawings.py --seed 20261116
+```
+- 같은 seed면 같은 도면과 정답이 나옵니다. 기존 파일이 있으면 멈추고, 다시 만들려면 `--force`를 붙입니다.
+- 한글 글꼴로 Windows의 맑은 고딕(`C:\Windows\Fonts\malgun.ttf`)을 씁니다.
+
+### 2. 도면에서 값 추출 (Claude Code, 4단계)
+Claude Code에서 sample_id와 도면 경로를 지정해 요청합니다.
+```
+추출 실행. sample_id: draw_t1_01
+도면: approval_v2/synthetic_drawings/T1/draw_t1_01.png
+```
+- 여러 장 도면(T3, T5)은 페이지별 PNG(`_p1.png`, `_p2.png`)를 지정합니다. PDF 렌더링 도구가 없는 환경을 위한 규칙입니다.
+- 결과: `extracted_v2/<sample_id>.json`. 같은 이름이 있으면 `_run2`로 저장합니다.
+
+### 3. 기준값과 비교 (5단계)
+```bash
+python approval_v2/compare_approval_v3.py --sample extracted_v2/draw_t1_01.json --reference approval_v2/reference/reference_drawings.csv --sample-name draw_t1_01 --out results_v3/draw_t1_01_result.json
+```
+- 기준값은 CSV, XLSX, JSON 중 하나를 씁니다.
+- `--out` 파일이 이미 있으면 멈춥니다 (처음 결과를 덮어쓰지 않음).
+- 결과의 `검증_상태`는 항상 "미검증"입니다. 판정은 사람이 합니다.
+
+---
+
+## 현재 진행 상황
+
+- [x] 합성 도면 50장과 정답 파일 생성
+- [x] 비교 스크립트 v3 (정책 v2) 작동 확인
+- [x] 에이전트 첫 실행: `draw_t1_01` 추출 완료, 사람 검수 완료
+- [ ] `draw_t1_01` 5단계 비교
+- [ ] 50장 추출과 비교, 정확도 측정 (목표: 정확도 96% 이상, 놓친 오류 0%)
+- [ ] 웹 업로드 화면 (로컬 테스트 후 계획)
+
+## 한계
+
+- 실행은 도면 1장뿐입니다. 성능의 근거가 아닙니다.
+- 합성 도면은 실제 도면보다 깔끔합니다.
+- 기준값이 틀리면, 같은 방식으로 틀린 추출은 "일치"로 나와 잡히지 않습니다.
+- 이 저장소에는 웹 화면이 없습니다. 에이전트는 Claude Code 안에서만 동작합니다.

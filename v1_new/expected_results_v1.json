@@ -1,0 +1,53 @@
+{
+  "version": "v1",
+  "policy": "P1-b P2-b P3-b P4-b P5-a",
+  "note": "기대 결과는 입력 파일이 아니라 별도 파일에 둔다. 추출 에이전트는 이 파일을 읽지 않는다.",
+  "samples": {
+    "sample_normal": {
+      "처리_상태": "완료",
+      "값 불일치": 0,
+      "타입 불일치": 0,
+      "보류 건수": 0
+    },
+    "sample_confusion": {
+      "처리_상태": "완료",
+      "값 불일치": 2,
+      "값 불일치_위치": [
+        "1행 Instrument Measuring",
+        "1행 remark"
+      ],
+      "타입 불일치": 3,
+      "타입 불일치_위치": [
+        "1행 remark",
+        "2행 typ",
+        "3행 remark"
+      ],
+      "보류 건수": 0,
+      "메모": "2행 typ, 3행 remark는 P2-b로 값 일치, 타입만 불일치"
+    },
+    "sample_missing": {
+      "처리_상태": "보류",
+      "보류 사유_코드": [
+        "REQUIRED_MISSING"
+      ],
+      "보류 위치": [
+        "1행 usl"
+      ]
+    }
+  },
+  "tests": {
+    "T3_id_mismatch": {
+      "처리_상태": "보류",
+      "보류 사유_코드": [
+        "ID_MISMATCH"
+      ]
+    },
+    "T5_row_order": {
+      "처리_상태": "보류",
+      "보류 사유_코드": [
+        "ROW_ORDER",
+        "ROW_ORDER"
+      ]
+    }
+  }
+}
