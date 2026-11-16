@@ -85,18 +85,54 @@ st.markdown("""
 # ---------------------------------------------------------------------------
 # 도우미
 # ---------------------------------------------------------------------------
+def plain(v):
+    return "(null)" if v is None else str(v)
+
+
 def esc(v):
     return html.escape("(null)" if v is None else str(v))
 
 
-def get_api_key():
-    """운영자 키만 쓴다: Streamlit Secrets → 환경 변수. 사용자 입력은 받지 않는다."""
+def _find_key(node, path=""):
+    """Secrets 안에서 Anthropic 키를 찾는다. [섹션] 아래에 넣었거나 이름의 대소문자가 달라도 찾는다."""
+    found_names = []
     try:
-        if "ANTHROPIC_API_KEY" in st.secrets:
-            return st.secrets["ANTHROPIC_API_KEY"]
-    except Exception:  # secrets 파일이 없으면 넘어간다
+        items = list(node.items())
+    except Exception:
+        return None, found_names
+    for name, value in items:
+        full = f"{path}{name}"
+        found_names.append(full)
+        if hasattr(value, "items"):
+            key, sub = _find_key(value, f"{full}.")
+            found_names += sub
+            if key:
+                return key, found_names
+            continue
+        text = str(value).strip()
+        upper = str(name).upper()
+        if text.startswith("sk-ant-") or ("ANTHROPIC" in upper and "KEY" in upper and text):
+            return text, found_names
+    return None, found_names
+
+
+def get_api_key():
+    """운영자 키만 쓴다: Streamlit Secrets → 환경 변수. 사용자 입력은 받지 않는다.
+    반환: (키 또는 None, 키를 못 찾았을 때 원인 설명)"""
+    names = []
+    try:
+        key, names = _find_key(st.secrets)
+        if key:
+            return key, ""
+    except Exception:  # secrets가 아예 없으면 넘어간다
         pass
-    return os.environ.get("ANTHROPIC_API_KEY")
+    env = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
+    if env:
+        return env, ""
+    if not names:
+        return None, "Secrets가 비어 있습니다 (저장되지 않았거나 다른 앱에 넣었을 수 있음)."
+    return None, ("Secrets는 있지만 Anthropic 키를 찾지 못했습니다. 저장된 항목 이름: "
+                  + ", ".join(names) + ". 맨 위에 ANTHROPIC_API_KEY = \"sk-ant-...\" 형식으로 넣어 주세요.")
 
 
 def guess_sample_id(names):
@@ -165,7 +201,7 @@ for k, v in {"sample_loaded": False, "steps": {}, "run_msg": "", "extracted": No
              "result": None, "run_drawings": [], "run_sample_id": ""}.items():
     ss.setdefault(k, v)
 
-api_key = get_api_key()
+api_key, key_problem = get_api_key()
 
 # ---------------------------------------------------------------------------
 # 머리
@@ -259,7 +295,7 @@ if source == "upload":
     if pdfs and len(drawings) > 1:
         problems.append("도면 형식 (PDF는 한 개만, 이미지와 섞지 않음)")
     if not api_key:
-        problems.append("서버 API 키 (운영자가 Streamlit Secrets에 ANTHROPIC_API_KEY 설정 필요)")
+        problems.append("서버 API 키 (" + key_problem + ")")
 
 with st.container(border=True):
     section("2. 실행", "추출하기를 누르면 입력 확인 → 도면 추출 → 기준값 비교 → 결과 화면 순서로 진행합니다.")
@@ -328,7 +364,7 @@ with st.container(border=True):
 # ---------------------------------------------------------------------------
 with st.container(border=True):
     section("3. 결과: 원본 도면과 추출값 나란히 보기",
-            "행을 고르면 그 행의 값, 불확실 여부, 기준값 비교가 아래에 나옵니다. 노란 칸은 불확실, 빨간 칸은 기준값과 다른 칸입니다.")
+            "노란 칸은 불확실, 빨간 칸은 기준값과 다른 칸입니다. 표 아래 \"확인할 칸 전체\"에서 모든 칸의 설명을 한 번에 볼 수 있고, 표 왼쪽 네모를 누르면 그 행만 자세히 볼 수 있습니다.")
     data = ss.extracted
     if not data or not data.get("table"):
         st.markdown('<div class="empty">추출하기를 누르면 결과가 여기에 나옵니다.</div>', unsafe_allow_html=True)
@@ -375,7 +411,8 @@ with st.container(border=True):
             event = st.dataframe(df.style.apply(paint, axis=None), hide_index=True, width="stretch",
                                  on_select="rerun", selection_mode="single-row", key="rows_table")
             st.markdown('<div class="legend"><span style="background:#fef0c7">불확실</span>'
-                        '<span style="background:#fef3f2;color:#b42318">기준값과 다름</span></div>',
+                        '<span style="background:#fef3f2;color:#b42318">기준값과 다름</span>'
+                        '<span class="note">표 왼쪽 네모를 누르면 그 행의 설명이 아래에 나옵니다</span></div>',
                         unsafe_allow_html=True)
             sel = event.selection.rows[0] if event and event.selection.rows else 0
             r = rows[sel]
@@ -394,6 +431,34 @@ with st.container(border=True):
                 parts.append('<div class="plain">불확실 표시 없음' + (", 기준값과 모두 일치" if result else "")
                              + ". 값의 정확도는 아직 검증되지 않았습니다.</div>")
             st.markdown('<div class="detail">' + "".join(parts) + "</div>", unsafe_allow_html=True)
+
+        # 확인할 칸 전체: 값 불일치와 불확실을 한 표에 모아 행을 고르지 않아도 모두 보이게 한다
+        check_rows = []
+        for (i, k), ref in mm_cells.items():
+            check_rows.append({"구분": "기준값과 다름", "행": i, "항목": k,
+                               "추출 값": plain(rows[i - 1].get(k)) if i <= len(rows) else "",
+                               "기준 값": plain(ref), "설명": unc_cells.get((i, k), "")})
+        for (i, k), why in unc_cells.items():
+            if (i, k) in mm_cells:
+                continue
+            check_rows.append({"구분": "불확실", "행": i, "항목": k,
+                               "추출 값": plain(rows[i - 1].get(k)) if i <= len(rows) else "",
+                               "기준 값": "" if not result else "일치", "설명": why})
+        check_rows.sort(key=lambda x: (x["행"], 0 if x["구분"] == "기준값과 다름" else 1))
+        st.markdown(f"**확인할 칸 전체** · 기준값과 다름 {len(mm_cells)}칸 · 불확실 {len(unc_cells)}칸")
+        if check_rows:
+            cdf = pd.DataFrame(check_rows)
+            cdf["행"] = cdf["행"].astype(str)
+
+            def paint_check(frame):
+                return pd.DataFrame([["background-color:#fef3f2;color:#b42318" if g == "기준값과 다름"
+                                      else "background-color:#fef0c7"] * len(frame.columns)
+                                     for g in frame["구분"]], index=frame.index, columns=frame.columns)
+
+            st.dataframe(cdf.style.apply(paint_check, axis=None), hide_index=True, width="stretch",
+                         column_config={"설명": st.column_config.TextColumn(width="large")})
+        else:
+            st.caption("확인할 칸이 없습니다." + (" 모든 칸이 기준값과 일치했습니다." if result else ""))
 
         if result:
             st.divider()
