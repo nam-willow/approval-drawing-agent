@@ -4,3 +4,14 @@
 # 파이썬 캐시
 __pycache__/
 *.py[cod]
+
+# 로컬 가상환경과 로컬 실행 설정
+.venv/
+.claude/launch.json
+
+# 웹 앱 실행 결과 (로컬 테스트 기록)
+webapp_runs/
+
+# API 키 (절대 올리지 않음)
+.streamlit/secrets.toml
+.env

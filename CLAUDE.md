@@ -21,6 +21,7 @@
 - 정우님이 "추출 실행"과 대상 sample_id, 도면 경로, 기준값 파일 경로를 지정하기 전에는 실행하지 않는다.
 - 비교만 실행할 때: `python approval_v2/compare_approval_v3.py --sample <extracted_v2/sample.json> --reference <기준값 파일> --sample-name <sample_id> --out <결과.json>`
 - --out 파일이 이미 있으면 스크립트가 멈춘다. 재실행 결과는 새 이름으로 저장한다.
+- 웹 앱 (webapp/, 2026-11-16 추가): 같은 4단계·5단계를 브라우저에서 실행한다. 4단계는 Claude API(claude-opus-5-5)가 approval-extractor.md 지침을 그대로 읽어 수행하고, 5단계는 compare_approval_v3.py를 그대로 쓴다. 새 역할이나 에이전트가 아니라 같은 역할의 다른 실행 경로다. 실제 추출 모드는 API 비용이 들므로 정우님 지시 없이 실행하지 않는다.
 
 ## INPUT / 입력
 ### 도면 (추출 대상)

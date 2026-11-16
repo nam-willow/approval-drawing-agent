@@ -42,6 +42,7 @@ approval_v2/                           현재 버전
   reference/                           기준값 (정답) 파일. 에이전트 읽기 금지
   CHANGES_v2.md, CHANGES_v3.md         변경 기록
 extracted_v2/                          에이전트 추출 결과
+webapp/                                웹 앱 (app.py 화면, extractor.py Claude API 추출)
 v0_before/                             원본 (PRD, 최초 워크플로우, 수정 전 자료)
 approval_v1/, v1_new/, results_v1/     v1 (JSON 복사 방식) 자료와 결과
 ```
@@ -91,6 +92,26 @@ python approval_v2/compare_approval_v3.py --sample extracted_v2/draw_t1_01.json 
 - `--out` 파일이 이미 있으면 멈춥니다 (처음 결과를 덮어쓰지 않음).
 - 결과의 `검증_상태`는 항상 "미검증"입니다. 판정은 사람이 합니다.
 
+### 4. 웹 앱 (업로드 → 추출 → 비교 화면)
+Claude Code 없이 브라우저에서 같은 흐름을 실행하는 화면입니다 (`webapp/`).
+
+| 파일 | 역할 |
+|---|---|
+| `webapp/app.py` | Streamlit 화면: 도면과 기준값 업로드 → 4단계 추출 → 5단계 비교 → 결과 표시와 JSON 저장 |
+| `webapp/extractor.py` | 4단계 추출을 Claude API로 실행. 지침은 `.claude/agents/approval-extractor.md`를 그대로 읽어 system 프롬프트로 씀 (복사본 없음) |
+
+```bash
+streamlit run webapp/app.py
+```
+- **데모 모드**: `extracted_v2/`에 저장된 추출 결과로 화면 흐름을 확인합니다. API를 호출하지 않아 비용이 없습니다.
+- **실제 추출 모드**: Claude API로 도면을 읽습니다. API 키가 필요하고 호출마다 비용이 듭니다.
+  - 키 설정: 환경 변수 `ANTHROPIC_API_KEY`, 또는 `.streamlit/secrets.toml`에 `ANTHROPIC_API_KEY = "..."`, 또는 화면 사이드바에 입력 (저장하지 않음). `secrets.toml`은 `.gitignore`로 제외되어 있습니다.
+  - 모델: `claude-opus-5-5`, effort `high`, 응답은 JSON 스키마(structured outputs)로 받습니다.
+  - 모델이 요청을 거절하면 서버 측 대체 모델로 다시 시도합니다 (`fallbacks="default"`).
+  - PDF는 API가 직접 읽으므로 웹 앱에서는 페이지별 PNG가 없어도 됩니다.
+- 실행 결과는 `webapp_runs/<시각>_<sample_id>/`에 새 폴더로 저장됩니다 (extracted.json, result.json, meta.json). 로컬 기록이라 Git에는 올리지 않습니다.
+- 판정, 정정, 원인 분류는 화면에서 하지 않습니다. 사람이 결과 JSON과 도면을 보고 합니다.
+
 ---
 
 ## 현재 진행 상황
@@ -100,11 +121,14 @@ python approval_v2/compare_approval_v3.py --sample extracted_v2/draw_t1_01.json 
 - [x] 에이전트 첫 실행: `draw_t1_01` 추출 완료, 사람 검수 완료
 - [ ] `draw_t1_01` 5단계 비교
 - [ ] 50장 추출과 비교, 정확도 측정 (목표: 정확도 96% 이상, 놓친 오류 0%)
-- [ ] 웹 업로드 화면 (로컬 테스트 후 계획)
+- [x] 웹 앱 화면 (데모 모드로 로컬 동작 확인)
+- [ ] 웹 앱 실제 추출 모드로 API 호출 확인 (API 키 필요, 아직 실행하지 않음)
+- [ ] 호스팅 (외부에서 접속 가능한 주소로 배포)
 
 ## 한계
 
 - 실행은 도면 1장뿐입니다. 성능의 근거가 아닙니다.
 - 합성 도면은 실제 도면보다 깔끔합니다.
 - 기준값이 틀리면, 같은 방식으로 틀린 추출은 "일치"로 나와 잡히지 않습니다.
-- 이 저장소에는 웹 화면이 없습니다. 에이전트는 Claude Code 안에서만 동작합니다.
+- 웹 앱은 아직 로컬에서만 동작하고, 실제 추출 모드(Claude API)는 아직 한 번도 호출하지 않았습니다.
+- 웹 앱의 추출은 Claude Code의 Sub Agent와 같은 지침을 쓰지만 실행 환경이 다릅니다 (파일 도구 없음, PDF 직접 읽기). 두 경로의 결과가 같다는 것은 확인하지 않았습니다.
