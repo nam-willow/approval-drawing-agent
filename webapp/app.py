@@ -67,6 +67,21 @@ def save_run(sample_id, extracted, meta, result):
     return folder
 
 
+def bundle_json(sample_id, extracted, meta, result):
+    """보관용 묶음: 추출 결과, 비교 결과, 실행 정보를 한 파일로."""
+    return json.dumps({
+        "sample_id": sample_id,
+        "내려받은_시각": dt.datetime.now().isoformat(timespec="seconds"),
+        "실행_정보": meta,
+        "추출_결과": extracted,
+        "비교_결과": result,
+        "주의": "검증_상태는 미검증이다. 판정과 정정은 사람이 한다.",
+    }, ensure_ascii=False, indent=2)
+
+
+KEEP_NOTICE = "서버에 남는 기록은 임시입니다 (배포 서버가 다시 시작되면 사라짐). 결과는 반드시 JSON으로 내려받아 보관하세요."
+
+
 def run_compare(extracted, ref_name, ref_bytes, sample_id):
     with tempfile.TemporaryDirectory() as tmp:
         sample_path = Path(tmp) / "extracted.json"
@@ -110,6 +125,7 @@ with st.sidebar:
     st.divider()
     st.caption("워크플로우: 4단계 추출 (AI) → 5단계 비교 (규칙) → 6~8단계 판정 (사람)")
     st.caption("판정, 정정, 원인 분류는 이 앱이 하지 않습니다.")
+    st.caption(KEEP_NOTICE)
 
 st.title("승인원서 도면 확인")
 st.write("도면에서 검사 기준표 값을 추출하고 기준값과 비교해, **값이 다른 항목만** 확인하도록 보여줍니다.")
@@ -211,6 +227,10 @@ if extracted and st.session_state.get("sample_id") == sample_id:
         st.subheader("불확실 항목")
         st.dataframe(extracted["불확실_항목"], width="stretch")
     st.caption(extracted.get("주의", ""))
+    st.download_button("추출 결과 JSON 받기", json.dumps(extracted, ensure_ascii=False, indent=2),
+                       file_name=f"{sample_id}_extracted.json", mime="application/json", key="dl_extract_only")
+    if not st.session_state.get("result"):
+        st.caption("비교 전에도 추출 결과를 내려받아 보관할 수 있습니다.")
 
     # -----------------------------------------------------------------------
     # 3. 5단계 비교
@@ -222,8 +242,12 @@ if extracted and st.session_state.get("sample_id") == sample_id:
         st.info("기준값 파일을 올리면 비교할 수 있습니다.")
     elif st.button("비교 실행"):
         st.session_state["result"] = run_compare(extracted, ref_name, ref_bytes, sample_id)
-        st.session_state["saved_to"] = save_run(sample_id, extracted, st.session_state.get("meta", {}),
-                                                st.session_state["result"])
+        try:
+            st.session_state["saved_to"] = save_run(sample_id, extracted, st.session_state.get("meta", {}),
+                                                    st.session_state["result"])
+        except OSError as e:  # 서버 저장이 안 되어도 화면과 내려받기는 그대로 쓴다
+            st.session_state["saved_to"] = None
+            st.warning(f"서버에 기록을 남기지 못했습니다 ({e}). 아래에서 JSON을 내려받아 보관하세요.")
 
     result = st.session_state.get("result")
     if result:
@@ -258,11 +282,18 @@ if extracted and st.session_state.get("sample_id") == sample_id:
         # -------------------------------------------------------------------
         st.header("4. 사람 확인 (6~8단계)")
         st.write("값 불일치와 불확실 항목을 도면 원본과 대조해 판정해 주세요. 판정과 정정 채택은 사람이 합니다.")
+        st.subheader("결과 보관 (내려받기)")
+        st.warning(KEEP_NOTICE)
+        st.download_button("전체 결과 묶음 JSON 받기 (보관용)",
+                           bundle_json(sample_id, extracted, st.session_state.get("meta", {}), result),
+                           file_name=f"{sample_id}_bundle.json", mime="application/json", type="primary",
+                           key="dl_bundle")
+        st.caption("묶음에는 추출 결과, 비교 결과, 실행 정보(모델, 토큰 등)가 함께 들어 있습니다.")
+        d1, d2 = st.columns(2)
+        d1.download_button("추출 결과만 JSON 받기", json.dumps(extracted, ensure_ascii=False, indent=2),
+                           file_name=f"{sample_id}_extracted.json", mime="application/json", key="dl_extract")
+        d2.download_button("비교 결과만 JSON 받기", json.dumps(result, ensure_ascii=False, indent=2),
+                           file_name=f"{sample_id}_result.json", mime="application/json", key="dl_result")
         saved = st.session_state.get("saved_to")
         if saved:
-            st.caption(f"저장 위치: {Path(saved).relative_to(ROOT)} (extracted.json, result.json, meta.json)")
-        d1, d2 = st.columns(2)
-        d1.download_button("추출 결과 JSON 받기", json.dumps(extracted, ensure_ascii=False, indent=2),
-                           file_name=f"{sample_id}_extracted.json", mime="application/json")
-        d2.download_button("비교 결과 JSON 받기", json.dumps(result, ensure_ascii=False, indent=2),
-                           file_name=f"{sample_id}_result.json", mime="application/json")
+            st.caption(f"서버 임시 기록: {Path(saved).relative_to(ROOT)}")
