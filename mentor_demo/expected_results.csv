@@ -1,0 +1,51 @@
+﻿sample_id,유형,올릴_도면,올릴_기준값,기준값_상태,바꾼_내용,기대_처리_상태,기대_값_불일치,기대_보류_코드,행_수
+draw_t1_01,T1,drawings/T1/draw_t1_01.png,reference/csv/draw_t1_01.csv,값 다름,1행 lsl: 0 → 0.5; 1행 usl: 1.2 → 12.0,완료,2,,4
+draw_t1_02,T1,drawings/T1/draw_t1_02.png,reference/csv/draw_t1_02.csv,값 다름,6행 lsl: 6 → 7; 8행 Instrument Measuring: 버니어캘리퍼스 → 하이트 게이지,완료,2,,8
+draw_t1_03,T1,drawings/T1/draw_t1_03.png,reference/csv/draw_t1_03.csv,보류 (ROW_ORDER),1행 행 순서: 1행↔2행 → 바뀜,보류,0,ROW_ORDER,3
+draw_t1_04,T1,drawings/T1/draw_t1_04.png,reference/csv/draw_t1_04.csv,값 다름,3행 guarantee: 기준 내 보증 → 치수 보증; 4행 Instrument Measuring: 투영기 → 투영기 A,완료,2,,4
+draw_t1_05,T1,drawings/T1/draw_t1_05.png,reference/csv/draw_t1_05.csv,보류 (ROW_COUNT),7행 행 전체: 탄소강 너트 G → 빠짐,보류,0,ROW_COUNT,7
+draw_t1_06,T1,drawings/T1/draw_t1_06.png,reference/csv/draw_t1_06.csv,값 다름,2행 remark: 도금 후 측정 → 외관 검사 병행; 3행 Instrument Measuring: 마이크로미터 → 하이트 게이지; 6행 guarantee: 치수 보증 → 출하 기준 충족,완료,3,,6
+draw_t1_07,T1,drawings/T1/draw_t1_07.png,reference/csv/draw_t1_07.csv,정상,,완료,0,,6
+draw_t1_08,T1,drawings/T1/draw_t1_08.png,reference/csv/draw_t1_08.csv,표기 차이,1행 lsl: 2 → 2.0; 2행 lsl: 43 → 43.0; 3행 typ: 7 → 7.0; 6행 usl: 6 → 6.0; 1행 Instrument Measuring: 표면 거칠기 측정기 →  표면 거칠기 측정기 ,완료,0,,7
+draw_t1_09,T1,drawings/T1/draw_t1_09.png,reference/csv/draw_t1_09.csv,정상,,완료,0,,8
+draw_t1_10,T1,drawings/T1/draw_t1_10.png,reference/csv/draw_t1_10.csv,정상,,완료,0,,5
+draw_t2_01,T2,drawings/T2/draw_t2_01.png,reference/csv/draw_t2_01.csv,값 다름,1행 remark: 전수 검사 → 외관 검사 병행; 4행 Instrument Measuring: 버니어캘리퍼스 → 투영기,완료,2,,6
+draw_t2_02,T2,drawings/T2/draw_t2_02.png,reference/csv/draw_t2_02.csv,값 다름,2행 typ: 10.7 → 107.0,완료,1,,5
+draw_t2_03,T2,drawings/T2/draw_t2_03.png,reference/csv/draw_t2_03.csv,표기 차이,2행 typ: 18 → 18.0; 3행 typ: 22 → 22.0; 4행 lsl: 34 → 34.0; 5행 lsl: 28 → 28.0; 6행 typ: 49.0 → 49; 1행 Instrument Measuring: 마이크로미터 →  마이크로미터 ,완료,0,,7
+draw_t2_04,T2,drawings/T2/draw_t2_04.png,reference/csv/draw_t2_04.csv,값 다름,2행 remark: 샘플링 검사 → 도금 후 측정; 2행 usl: 58.2 → 58.7,완료,2,,7
+draw_t2_05,T2,drawings/T2/draw_t2_05.png,reference/csv/draw_t2_05.csv,정상,,완료,0,,4
+draw_t2_06,T2,drawings/T2/draw_t2_06.png,reference/csv/draw_t2_06.csv,보류 (REFERENCE_EMPTY),2행 usl: 60 → (빈 칸),보류,0,REFERENCE_EMPTY,3
+draw_t2_07,T2,drawings/T2/draw_t2_07.png,reference/csv/draw_t2_07.csv,값 다름,1행 lsl: 36.7 → 367.0; 6행 guarantee: 치수 보증 (고객 승인 후) → 공정 능력 Cpk 1.33 이상,완료,2,,6
+draw_t2_08,T2,drawings/T2/draw_t2_08.png,reference/csv/draw_t2_08.csv,정상,,완료,0,,5
+draw_t2_09,T2,drawings/T2/draw_t2_09.png,reference/csv/draw_t2_09.csv,보류 (NO_ANSWER),-행 sample_id: draw_t2_09 → draw_t2_09_rev2,보류,0,NO_ANSWER,5
+draw_t2_10,T2,drawings/T2/draw_t2_10.png,reference/csv/draw_t2_10.csv,정상,,완료,0,,6
+draw_t3_01,T3,drawings/T3/draw_t3_01_p1.png + drawings/T3/draw_t3_01_p2.png,reference/csv/draw_t3_01.csv,값 다름,1행 guarantee: 공정 능력 Cpk 1.33 이상 → 공정능력 Cpk 1.33 이상; 4행 lsl: 14.4 → 14.6; 5행 usl: 48.2 → 48.3,완료,3,,5
+draw_t3_02,T3,drawings/T3/draw_t3_02_p1.png + drawings/T3/draw_t3_02_p2.png,reference/csv/draw_t3_02.csv,정상,,완료,0,,8
+draw_t3_03,T3,drawings/T3/draw_t3_03_p1.png + drawings/T3/draw_t3_03_p2.png,reference/csv/draw_t3_03.csv,값 다름,2행 typ: 48 → 84; 5행 remark: 3 → 샘플링 검사; 5행 usl: 54 → 45,완료,3,,5
+draw_t3_04,T3,drawings/T3/draw_t3_04_p1.png + drawings/T3/draw_t3_04_p2.png,reference/csv/draw_t3_04.csv,정상,,완료,0,,8
+draw_t3_05,T3,drawings/T3/draw_t3_05_p1.png + drawings/T3/draw_t3_05_p2.png,reference/csv/draw_t3_05.csv,정상,,완료,0,,3
+draw_t3_06,T3,drawings/T3/draw_t3_06_p1.png + drawings/T3/draw_t3_06_p2.png,reference/csv/draw_t3_06.csv,보류 (ROW_ORDER),1행 행 순서: 1행↔2행 → 바뀜,보류,0,ROW_ORDER,4
+draw_t3_07,T3,drawings/T3/draw_t3_07_p1.png + drawings/T3/draw_t3_07_p2.png,reference/csv/draw_t3_07.csv,표기 차이,1행 lsl: 37 → 37.0; 1행 typ: 43 → 43.0; 2행 typ: 17 → 17.0; 1행 Instrument Measuring: 버니어캘리퍼스 →  버니어캘리퍼스 ,완료,0,,4
+draw_t3_08,T3,drawings/T3/draw_t3_08_p1.png + drawings/T3/draw_t3_08_p2.png,reference/csv/draw_t3_08.csv,보류 (ROW_COUNT),8행 행 전체: 황동 브라켓 H → 빠짐,보류,0,ROW_COUNT,8
+draw_t3_09,T3,drawings/T3/draw_t3_09_p1.png + drawings/T3/draw_t3_09_p2.png,reference/csv/draw_t3_09.csv,값 다름,1행 Instrument Measuring: 표면 거칠기 측정기 → 다이얼 게이지; 3행 lsl: 11.33 → 113.3,완료,2,,7
+draw_t3_10,T3,drawings/T3/draw_t3_10_p1.png + drawings/T3/draw_t3_10_p2.png,reference/csv/draw_t3_10.csv,값 다름,1행 Instrument Measuring: 경도계 → 경도계 A; 4행 guarantee: 기준 내 보증 → 기준내 보증; 5행 typ: 46 → 46.2,완료,3,,6
+draw_t4_01,T4,drawings/T4/draw_t4_01.png,reference/csv/draw_t4_01.csv,값 다름,2행 remark: 초품 검사 필수 → 전수 검사; 3행 Instrument Measuring: 나사 게이지 → 버니어캘리퍼스; 5행 Instrument Measuring: 3차원 측정기 → 경도계,완료,3,,5
+draw_t4_02,T4,drawings/T4/draw_t4_02.png,reference/csv/draw_t4_02.csv,정상,,완료,0,,4
+draw_t4_03,T4,drawings/T4/draw_t4_03.png,reference/csv/draw_t4_03.csv,정상,,완료,0,,4
+draw_t4_04,T4,drawings/T4/draw_t4_04.png,reference/csv/draw_t4_04.csv,값 다름,2행 Instrument Measuring: 마이크로미터 → 하이트 게이지; 2행 usl: 9 → 90; 3행 lsl: 29.7 → 297.0,완료,3,,6
+draw_t4_05,T4,drawings/T4/draw_t4_05.png,reference/csv/draw_t4_05.csv,보류 (REFERENCE_EMPTY),3행 usl: 4 → (빈 칸),보류,0,REFERENCE_EMPTY,4
+draw_t4_06,T4,drawings/T4/draw_t4_06.png,reference/csv/draw_t4_06.csv,값 다름,2행 usl: 44.86 → 45.86; 3행 lsl: 1.9 → 19.0,완료,2,,5
+draw_t4_07,T4,drawings/T4/draw_t4_07.png,reference/csv/draw_t4_07.csv,표기 차이,4행 lsl: 6 → 6.0; 5행 typ: 50 → 50.0; 1행 Instrument Measuring: 마이크로미터 →  마이크로미터 ,완료,0,,5
+draw_t4_08,T4,drawings/T4/draw_t4_08.png,reference/csv/draw_t4_08.csv,정상,,완료,0,,4
+draw_t4_09,T4,drawings/T4/draw_t4_09.png,reference/csv/draw_t4_09.csv,보류 (NO_ANSWER),-행 sample_id: draw_t4_09 → draw_t4_09_rev2,보류,0,NO_ANSWER,3
+draw_t4_10,T4,drawings/T4/draw_t4_10.png,reference/csv/draw_t4_10.csv,값 다름,5행 lsl: 26.9 → 269.0; 5행 remark: 전수 검사 → 외관 검사 병행; 6행 usl: 3 → 3.1,완료,3,,6
+draw_t5_01,T5,drawings/T5/draw_t5_01_p1.png + drawings/T5/draw_t5_01_p2.png,reference/csv/draw_t5_01.csv,표기 차이,3행 typ: 46.0 → 46; 5행 lsl: 21 → 21.0; 7행 usl: 32 → 32.0; 9행 lsl: 2 → 2.0; 9행 typ: 3.0 → 3; 17행 usl: 24.0 → 24; 18행 lsl: 25.0 → 25; 18행 typ: 33.0 → 33; 19행 typ: 43.0 → 43; 26행 usl: 13.0 → 13; 1행 Instrument Measuring: 3차원 측정기 →  3차원 측정기 ,완료,0,,29
+draw_t5_02,T5,drawings/T5/draw_t5_02_p1.png + drawings/T5/draw_t5_02_p2.png,reference/csv/draw_t5_02.csv,값 다름,10행 lsl: 10.92 → 11.02; 15행 typ: 32.1 → 31.2; 22행 typ: 49.36 → 493.6,완료,3,,26
+draw_t5_03,T5,drawings/T5/draw_t5_03_p1.png + drawings/T5/draw_t5_03_p2.png,reference/csv/draw_t5_03.csv,보류 (ROW_ORDER),1행 행 순서: 1행↔2행 → 바뀜,보류,0,ROW_ORDER,34
+draw_t5_04,T5,drawings/T5/draw_t5_04_p1.png + drawings/T5/draw_t5_04_p2.png,reference/csv/draw_t5_04.csv,정상,,완료,0,,29
+draw_t5_05,T5,drawings/T5/draw_t5_05_p1.png + drawings/T5/draw_t5_05_p2.png,reference/csv/draw_t5_05.csv,보류 (ROW_COUNT),29행 행 전체: 알루미늄 볼트 E → 빠짐,보류,0,ROW_COUNT,29
+draw_t5_06,T5,drawings/T5/draw_t5_06_p1.png + drawings/T5/draw_t5_06_p2.png,reference/csv/draw_t5_06.csv,값 다름,18행 remark: 2 → 재측정 불필요; 18행 usl: 46.5 → 47.5; 30행 typ: 13 → 31,완료,3,,33
+draw_t5_07,T5,drawings/T5/draw_t5_07_p1.png + drawings/T5/draw_t5_07_p2.png,reference/csv/draw_t5_07.csv,값 다름,8행 lsl: 41.6 → 41.8; 13행 guarantee: 기준 내 보증 → 보증 기간 24개월; 21행 guarantee: 보증 기간 12개월 → 보증기간 12개월,완료,3,,33
+draw_t5_08,T5,drawings/T5/draw_t5_08_p1.png + drawings/T5/draw_t5_08_p2.png,reference/csv/draw_t5_08.csv,값 다름,6행 lsl: 35.0 → 350.0; 8행 Instrument Measuring: 하이트 게이지 → 하이트게이지; 16행 Instrument Measuring: 나사 게이지 → 표면 거칠기 측정기,완료,3,,31
+draw_t5_09,T5,drawings/T5/draw_t5_09_p1.png + drawings/T5/draw_t5_09_p2.png,reference/csv/draw_t5_09.csv,정상,,완료,0,,33
+draw_t5_10,T5,drawings/T5/draw_t5_10_p1.png + drawings/T5/draw_t5_10_p2.png,reference/csv/draw_t5_10.csv,정상,,완료,0,,28

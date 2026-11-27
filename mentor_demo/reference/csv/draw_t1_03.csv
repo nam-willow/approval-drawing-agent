@@ -1,0 +1,4 @@
+﻿sample_id,row_no,item,lsl,usl,typ,Instrument Measuring,remark,guarantee
+draw_t1_03,1,플라스틱 볼트 B,43.9,53.51,48.4,경도계,외관 검사 병행,치수 보증
+draw_t1_03,2,스테인리스 핀 A,8.43,11.08,9,투영기,도금 후 측정,기준 내 보증
+draw_t1_03,3,아연도금 하우징 C,15.0,18.4,16.1,3차원 측정기,2,출하 기준 충족

@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "approval_v2"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import compare_approval_v3 as cmp  # noqa: E402  (5단계 규칙, 그대로 사용)
+import db as dbmod  # noqa: E402  (DATABASE_URL 이 있을 때만 씀)
 import extractor  # noqa: E402
 
 RUNS_DIR = ROOT / "webapp_runs"
@@ -150,6 +151,36 @@ def run_compare(extracted, ref_name, ref_bytes, sample_id):
         return cmp.run(str(sample_path), str(ref_path), sample_id)
 
 
+def run_compare_db(extracted, sample_id):
+    """DB 기준값으로 비교한다. 같은 형식의 임시 CSV를 만들어 같은 cmp.run 에 넘긴다.
+    반환: (result 또는 None, ref_version 또는 None)"""
+    with tempfile.TemporaryDirectory() as tmp:
+        sample_path = Path(tmp) / "extracted.json"
+        sample_path.write_text(json.dumps(extracted, ensure_ascii=False), encoding="utf-8")
+        return dbmod.compare_with_db_reference(str(sample_path), sample_id)
+
+
+def save_run_to_db(sample_id, extracted, meta, result, ref_version):
+    """DB에도 실행 기록을 남긴다. 실패해도 화면과 로컬 기록, 내려받기는 그대로 쓴다. 반환: 화면에 보일 문장."""
+    try:
+        if not dbmod.sample_exists(sample_id):
+            return f"DB 저장 건너뜀: samples 테이블에 {sample_id} 가 없습니다"
+        saved = dbmod.save_run_db(sample_id, extracted, meta, result, ref_version)
+    except Exception as e:  # 연결 끊김, 제약 조건 위반 등. 트랜잭션은 이미 되돌려졌다
+        return f"DB 저장 실패 (저장된 것 없음): {type(e).__name__}: {e}"
+    text = f"DB 저장: run_id {saved['run_id']} (실행 {saved['run_no']}번째)"
+    if saved["comparison_id"]:
+        text += f", comparison_id {saved['comparison_id']}, findings {saved['findings']}건"
+    if saved["uncertain_skipped"]:
+        text += f", 행 번호가 없는 불확실 항목 {saved['uncertain_skipped']}건은 저장하지 않음"
+    return text
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def db_sample_list():
+    return dbmod.list_samples()
+
+
 def save_run(sample_id, extracted, meta, result):
     """실행 결과를 새 폴더에 남긴다 (이전 실행은 덮어쓰지 않음). 서버 기록은 임시다."""
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -203,6 +234,15 @@ for k, v in {"sample_loaded": False, "steps": {}, "run_msg": "", "extracted": No
 
 api_key, key_problem = get_api_key()
 
+# DB: DATABASE_URL 이 있고 연결되면 "DB에서 샘플 선택"을 쓸 수 있다. 없으면 지금처럼 직접 올리기만 쓴다.
+db_ready, db_problem, db_samples = False, "", []
+if dbmod.is_configured():
+    try:
+        db_samples = db_sample_list()
+        db_ready = True
+    except Exception as e:
+        db_problem = f"DB 연결 실패 ({type(e).__name__}). 직접 올리기만 사용합니다."
+
 # ---------------------------------------------------------------------------
 # 머리
 # ---------------------------------------------------------------------------
@@ -224,61 +264,119 @@ st.markdown(f"""
 # ---------------------------------------------------------------------------
 # 1. 입력
 # ---------------------------------------------------------------------------
-with st.container(border=True):
-    section("1. 입력", "샘플 버튼을 누르면 저장된 도면과 추출 결과를 불러옵니다 (API 호출 없음). 직접 올리면 그 도면을 Claude가 새로 읽습니다.")
-    t1, t2 = st.columns([1, 3])
-    if t1.button(f"샘플 불러오기 ({SAMPLE_ID})"):
-        ss.sample_loaded = True
-        ss.steps, ss.run_msg, ss.extracted, ss.result = {}, "", None, None
-    up_col, ref_col = st.columns(2)
-    with up_col:
-        uploads = st.file_uploader("도면 이미지 (PNG, JPG 여러 장 또는 PDF 한 개)", type=["png", "jpg", "jpeg", "pdf"],
-                                   accept_multiple_files=True, help="여러 장이면 파일 이름 순서가 페이지 순서입니다 (_p1, _p2).")
-    with ref_col:
-        ref_up = st.file_uploader("기준값 파일 (CSV, XLSX, JSON)", type=["csv", "xlsx", "json"],
-                                  help="없으면 추출만 하고 비교는 건너뜁니다.")
-
-    uploads = sorted(uploads or [], key=lambda f: f.name)
-    if uploads:
-        source = "upload"
-        drawings = [(f.name, f.getvalue()) for f in uploads]
-    elif ss.sample_loaded:
-        source = "sample"
-        drawings = [(SAMPLE_DRAWING.name, SAMPLE_DRAWING.read_bytes())]
-    else:
-        source, drawings = None, []
-    if ref_up:
-        ref_name, ref_bytes = ref_up.name, ref_up.getvalue()
-    elif source == "sample":
-        ref_name, ref_bytes = SAMPLE_REFERENCE.name, SAMPLE_REFERENCE.read_bytes()
-    else:
-        ref_name, ref_bytes = None, None
-
-    with up_col:
+def input_from_db():
+    """DB에서 샘플을 고른다. 도면은 samples.drawing_key 경로에서, 기준값은 reference_rows 에서 읽는다.
+    목록 조회와 파일 읽기는 API를 쓰지 않는다. 추출은 항상 Claude가 도면을 새로 읽는다 (추출하기 1회 = API 1회).
+    DB 기준값과 새 추출값을 비교해 모니터링하는 용도이므로, 저장된 예전 추출 결과는 쓰지 않는다."""
+    opts = {s["sample_id"]: s for s in db_samples}
+    if not opts:
+        st.warning("samples 테이블이 비어 있습니다. db/load_mentor_demo.py 로 먼저 넣어 주세요.")
+        return None
+    c1, c2 = st.columns(2)
+    sid = c1.selectbox("sample_id (DB samples)", list(opts), key="db_sample",
+                       format_func=lambda x: f'{x} · {opts[x]["layout_type"] or "-"} · {opts[x]["page_count"]}쪽'
+                                             f' · 기준값 {opts[x]["ref_rows"]}행')
+    s = opts[sid]
+    draw_problem, drawings, display = "", [], []
+    try:
+        drawings = [dbmod.read_drawing(s["drawing_key"])]
+        display = dbmod.read_display_pages(s["drawing_key"])
+    except (OSError, ValueError) as e:
+        draw_problem = str(e)
+    with c1:
         if drawings:
-            st.markdown(f'<div class="status ok">확인: {esc(", ".join(n for n, _ in drawings))}'
-                        f'{" (샘플)" if source == "sample" else ""}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="status ok">도면: {esc(s["drawing_key"])}</div>', unsafe_allow_html=True)
         else:
-            st.markdown('<div class="status idle">대기 중</div>', unsafe_allow_html=True)
-    with ref_col:
-        if ref_name:
-            st.markdown(f'<div class="status ok">확인: {esc(ref_name)}{" (샘플)" if source == "sample" and not ref_up else ""}</div>',
+            st.markdown(f'<div class="status err">도면을 읽지 못함: {esc(draw_problem)}</div>', unsafe_allow_html=True)
+    with c2:
+        if s["ref_rows"]:
+            st.markdown(f'<div class="status ok">기준값: DB reference_rows (ref_version {s["ref_version"]}, '
+                        f'{s["ref_rows"]}행)</div>', unsafe_allow_html=True)
+        else:
+            st.markdown('<div class="status idle">기준값: DB에 없음 (추출만 하고 비교는 건너뜀)</div>',
                         unsafe_allow_html=True)
-        else:
-            st.markdown('<div class="status idle">대기 중 (선택)</div>', unsafe_allow_html=True)
+    return {"sample_id": sid, "drawings": drawings, "display": display, "draw_problem": draw_problem,
+            "has_ref": bool(s["ref_rows"])}
 
-    if source == "upload":
-        c1, c2 = st.columns(2)
-        sample_id = c1.text_input("sample_id", value=guess_sample_id([n for n, _ in drawings]),
-                                  help="기준값 파일의 sample_id와 같아야 비교됩니다.").strip()
-        c2.write("")
-        synthetic_ok = c2.checkbox("올린 도면은 합성 도면입니다 (실제 승인원서 아님).")
+
+with st.container(border=True):
+    section("1. 입력", "DB에서 샘플을 고르면 그 샘플의 도면(DB 경로)을 Claude가 새로 읽고, DB 기준값과 비교합니다. "
+                     "직접 올리기를 고르면 도면과 기준값 파일을 올립니다. 직접 올리기의 샘플 버튼만 저장된 추출 결과를 씁니다 (API 호출 없음).")
+    input_mode = "upload"
+    if db_ready:
+        picked = st.radio("입력 방식", ["DB에서 샘플 선택", "직접 올리기"], horizontal=True, key="input_mode")
+        input_mode = "db" if picked.startswith("DB") else "upload"
+    elif db_problem:
+        st.warning(db_problem)
+
+    db_input = None
+    display_drawings = None  # None 이면 추출에 쓴 도면을 그대로 화면에 보여준다
+    if input_mode == "db":
+        db_input = input_from_db()
+        source = "db" if db_input else None
+        drawings = db_input["drawings"] if db_input else []
+        display_drawings = db_input["display"] if db_input else []
+        sample_id = db_input["sample_id"] if db_input else ""
+        synthetic_ok = True  # samples 테이블은 합성 도면 목록이다
+        ref_name, ref_bytes = None, None
+        st.markdown('<div class="note" style="padding-top:8px">DB 샘플 사용 중 · 추출하기를 누르면 Claude가 도면을 새로 읽습니다 '
+                    '(API 1회 호출, 운영자 키 사용)</div>', unsafe_allow_html=True)
     else:
-        sample_id = SAMPLE_ID if source == "sample" else ""
-        synthetic_ok = True
-    t2.markdown(f'<div class="note" style="padding-top:8px">'
-                f'{"샘플 파일 사용 중 (저장된 추출 결과)" if source == "sample" else "직접 올린 파일 사용 중" if source == "upload" else "아직 입력이 없습니다"}'
-                f'</div>', unsafe_allow_html=True)
+        t1, t2 = st.columns([1, 3])
+        if t1.button(f"샘플 불러오기 ({SAMPLE_ID})"):
+            ss.sample_loaded = True
+            ss.steps, ss.run_msg, ss.extracted, ss.result = {}, "", None, None
+        up_col, ref_col = st.columns(2)
+        with up_col:
+            uploads = st.file_uploader("도면 이미지 (PNG, JPG 여러 장 또는 PDF 한 개)", type=["png", "jpg", "jpeg", "pdf"],
+                                       accept_multiple_files=True, help="여러 장이면 파일 이름 순서가 페이지 순서입니다 (_p1, _p2).")
+        with ref_col:
+            ref_up = st.file_uploader("기준값 파일 (CSV, XLSX, JSON)", type=["csv", "xlsx", "json"],
+                                      help="없으면 추출만 하고 비교는 건너뜁니다.")
+
+        uploads = sorted(uploads or [], key=lambda f: f.name)
+        if uploads:
+            source = "upload"
+            drawings = [(f.name, f.getvalue()) for f in uploads]
+        elif ss.sample_loaded:
+            source = "sample"
+            drawings = [(SAMPLE_DRAWING.name, SAMPLE_DRAWING.read_bytes())]
+        else:
+            source, drawings = None, []
+        if ref_up:
+            ref_name, ref_bytes = ref_up.name, ref_up.getvalue()
+        elif source == "sample":
+            ref_name, ref_bytes = SAMPLE_REFERENCE.name, SAMPLE_REFERENCE.read_bytes()
+        else:
+            ref_name, ref_bytes = None, None
+
+        with up_col:
+            if drawings:
+                st.markdown(f'<div class="status ok">확인: {esc(", ".join(n for n, _ in drawings))}'
+                            f'{" (샘플)" if source == "sample" else ""}</div>', unsafe_allow_html=True)
+            else:
+                st.markdown('<div class="status idle">대기 중</div>', unsafe_allow_html=True)
+        with ref_col:
+            if ref_name:
+                st.markdown(f'<div class="status ok">확인: {esc(ref_name)}{" (샘플)" if source == "sample" and not ref_up else ""}</div>',
+                            unsafe_allow_html=True)
+            else:
+                st.markdown('<div class="status idle">대기 중 (선택)</div>', unsafe_allow_html=True)
+
+        if source == "upload":
+            c1, c2 = st.columns(2)
+            sample_id = c1.text_input("sample_id", value=guess_sample_id([n for n, _ in drawings]),
+                                      help="기준값 파일의 sample_id와 같아야 비교됩니다.").strip()
+            c2.write("")
+            synthetic_ok = c2.checkbox("올린 도면은 합성 도면입니다 (실제 승인원서 아님).")
+        else:
+            sample_id = SAMPLE_ID if source == "sample" else ""
+            synthetic_ok = True
+        t2.markdown(f'<div class="note" style="padding-top:8px">'
+                    f'{"샘플 파일 사용 중 (저장된 추출 결과)" if source == "sample" else "직접 올린 파일 사용 중" if source == "upload" else "아직 입력이 없습니다"}'
+                    f'</div>', unsafe_allow_html=True)
+
+use_saved = source == "sample"  # 저장된 추출 결과는 직접 올리기 화면의 샘플 버튼에서만 쓴다
 
 # ---------------------------------------------------------------------------
 # 2. 실행
@@ -296,6 +394,11 @@ if source == "upload":
         problems.append("도면 형식 (PDF는 한 개만, 이미지와 섞지 않음)")
     if not api_key:
         problems.append("서버 API 키 (" + key_problem + ")")
+if source == "db":
+    if not drawings:
+        problems = ["도면 파일 (" + db_input["draw_problem"] + ")"]
+    elif not use_saved and not api_key:
+        problems.append("서버 API 키 (" + key_problem + ")")
 
 with st.container(border=True):
     section("2. 실행", "추출하기를 누르면 입력 확인 → 도면 추출 → 기준값 비교 → 결과 화면 순서로 진행합니다.")
@@ -303,15 +406,17 @@ with st.container(border=True):
     run = b1.button("추출하기", type="primary", disabled=bool(problems))
     b2.markdown('<div class="note" style="padding-top:8px">'
                 + ("필요한 입력: " + esc(", ".join(problems)) if problems else
-                   ("샘플은 API를 호출하지 않습니다." if source == "sample" else "Claude API를 1회 호출합니다 (운영자 키 사용)."))
+                   ("저장된 추출 결과를 쓰므로 API를 호출하지 않습니다." if use_saved else "Claude API를 1회 호출합니다 (운영자 키 사용)."))
                 + "</div>", unsafe_allow_html=True)
 
     if run:
         ss.steps = {"input": "done"}
         ss.extracted, ss.result, ss.meta = None, None, None
-        ss.run_drawings, ss.run_sample_id = drawings, sample_id
+        ss.run_drawings = drawings if display_drawings is None else display_drawings
+        ss.run_sample_id = sample_id
         msg = []
-        if source == "sample":
+        ref_version = None  # DB 기준값으로 비교했을 때만 값이 생긴다
+        if use_saved:
             data = json.loads(SAMPLE_EXTRACT.read_text(encoding="utf-8"))
             data.setdefault("보류_사유", None)
             meta = {"mode": "sample", "source": f"extracted_v2/{SAMPLE_ID}.json (저장된 Sub Agent 추출 결과)"}
@@ -337,19 +442,35 @@ with st.container(border=True):
             else:
                 ss.steps["extract"] = "done"
                 msg.append(f"추출: {s['행 수']}행, null {s['null 칸 수']}칸, 불확실 {s['불확실 항목 수']}건")
-                if ref_bytes:
+                if source == "db":
+                    try:
+                        ss.result, ref_version = run_compare_db(data, sample_id)
+                        if ss.result is None:
+                            msg.append("DB에 이 샘플의 기준값이 없어 비교를 건너뜀")
+                    except Exception as e:  # DB 조회 실패. 비교 규칙은 실행하지 않았다
+                        ss.result = None
+                        msg.append(f"DB 기준값 조회 실패: {type(e).__name__}: {e}")
+                    if ref_version is not None:
+                        meta["reference"] = f"DB reference_rows (sample_id {sample_id}, ref_version {ref_version})"
+                elif ref_bytes:
                     ss.result = run_compare(data, ref_name, ref_bytes, sample_id)
+                    meta["reference"] = f"파일 {Path(ref_name).name}"
+                else:
+                    msg.append("기준값 파일이 없어 비교를 건너뜀")
+                if ss.result:
                     ss.steps["compare"] = "done" if ss.result["처리_상태"] == "완료" else "fail"
                     sm = ss.result["summary"]
                     msg.append(f"비교: {ss.result['처리_상태']}, 값 불일치 {sm['값 불일치']}건, 보류 {sm['보류 건수']}건")
                 else:
                     ss.steps["compare"] = "skip"
-                    msg.append("기준값 파일이 없어 비교를 건너뜀")
             ss.steps["result"] = "done"
             try:
                 save_run(sample_id, data, meta, ss.result)
             except OSError:
                 pass  # 서버 기록이 안 되어도 화면과 내려받기는 그대로 쓴다
+            if db_ready:  # 로컬 기록과 함께 DB에도 남긴다 (실패해도 화면과 내려받기는 그대로)
+                msg.append(save_run_to_db(sample_id, data, meta, ss.result,
+                                          ref_version if source == "db" else None))
         if meta and meta.get("mode") == "api":
             msg.append(f"토큰 입력 {meta['input_tokens']:,} / 출력 {meta['output_tokens']:,}")
         ss.run_msg = " · ".join(msg)
@@ -492,18 +613,18 @@ c_done, c_todo = st.columns(2)
 with c_done.container(border=True):
     st.markdown('<div class="sec-title">구현한 것</div>', unsafe_allow_html=True)
     st.markdown("""
-- 도면 업로드 (PNG, JPG 여러 장 또는 PDF), 샘플 불러오기
+- DB에서 샘플 선택 (도면 경로와 기준값을 DB에서 읽음), 도면 업로드 (PNG, JPG 여러 장 또는 PDF), 샘플 불러오기
 - 도면에서 7개 항목 추출 (Claude API, approval-extractor 지침 그대로)
-- 기준값 파일과 비교 (compare_approval_v3.py, 값만 판정)
+- 기준값(DB 또는 파일)과 비교 (compare_approval_v3.py, 값만 판정)
 - 원본 도면과 추출값 나란히 보기, 불확실·불일치 칸 표시, 원본 확대
-- 결과 JSON 내려받기, 검증 상태 "미검증" 고정
+- 결과 JSON 내려받기, DB 저장 (DB 연결 시), 검증 상태 "미검증" 고정
 """)
 with c_todo.container(border=True):
     st.markdown('<div class="sec-title">구현하지 않은 것</div>', unsafe_allow_html=True)
     st.markdown("""
 - 정확도, 놓친 오류 비율 측정 (정답 세트 50장 미사용)
 - 판정, 정정 채택, 원인 분류 기록 (사람이 함)
-- 결과의 서버 영구 보관 (내려받기로 보관)
+- DB에 "전체 비교" 목록 저장 (불일치와 보류만 저장. 전체는 내려받기 파일에 있음)
 - 시간 절감 측정
 """)
 

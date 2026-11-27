@@ -1,0 +1,4 @@
+﻿sample_id,row_no,item,lsl,usl,typ,Instrument Measuring,remark,guarantee
+draw_t4_09,1,세라믹 커버 A,22.5,26.9,25.1,경도계,2,공정 능력 Cpk 1.33 이상
+draw_t4_09,2,황동 캡 B,25,30.9,27.27,다이얼 게이지,전수 검사,치수 보증
+draw_t4_09,3,스테인리스 가스켓 C,6.7,9.14,7.3,표면 거칠기 측정기,도금 후 측정,보증 기간 12개월

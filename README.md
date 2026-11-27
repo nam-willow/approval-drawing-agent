@@ -115,6 +115,23 @@ streamlit run webapp/app.py
 - 실행 결과는 `webapp_runs/<시각>_<sample_id>/`에 새 폴더로 저장됩니다 (extracted.json, result.json, meta.json). 로컬 기록이라 Git에는 올리지 않습니다.
 - 판정, 정정, 원인 분류는 화면에서 하지 않습니다. 사람이 결과 JSON과 도면을 보고 합니다.
 
+### 5. DB 연결 (로컬 PostgreSQL, 선택)
+`DATABASE_URL`이 있으면 웹 앱에 **DB에서 샘플 선택**이 생깁니다. 고른 샘플의 도면은 `samples.drawing_key` 경로에서, 기준값은 `reference_rows`에서 읽고, 비교는 같은 `compare_approval_v3.py`로 합니다. 실행 기록은 로컬 폴더와 함께 `extraction_runs`, `extracted_rows`, `uncertain_cells`, `comparisons`, `findings`에 저장됩니다. `DATABASE_URL`이 없으면 지금처럼 직접 올리기만 씁니다.
+
+```bash
+# 1) 테이블 만들기 (이미 있으면 그대로 둠)
+docker exec -i postgres psql -U postgres -d postgres < db/schema.sql
+# 2) 도면 목록과 기준값 넣기 (mentor_demo/)
+python db/load_mentor_demo.py
+# 3) 접속 주소: db/.env 에 한 줄 추가 (.env 는 .gitignore 대상)
+#    DATABASE_URL=postgresql://postgres:<비밀번호>@localhost:5432/postgres
+# 4) 파일 방식과 DB 방식의 비교 결과가 같은지 확인 (API 호출 없음, DB에 쓰지 않음)
+python scripts/verify_db_parity.py
+```
+- `comparisons.ref_version`이 0이면 화면에서 올린 기준값 파일로 비교한 기록입니다.
+- DB에는 불일치와 보류만 저장합니다. "전체 비교"를 포함한 result.json 전체는 `webapp_runs/`와 내려받기 파일에 있습니다.
+- `reviews`(사람의 판정)는 앱이 쓰지 않습니다.
+
 ---
 
 ## 현재 진행 상황
