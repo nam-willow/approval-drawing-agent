@@ -49,7 +49,7 @@ st.markdown("""
   :root { --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --accent:#2f5bd3; --warn:#b54708; --warn-bg:#fef0c7;
           --ok:#067647; --ok-bg:#ecfdf3; --err:#b42318; --err-bg:#fef3f2; }
   [data-testid="stSidebar"], [data-testid="collapsedControl"] { display:none; }
-  .block-container { max-width:1200px; padding-top:1.5rem; }
+  .block-container { max-width:1680px; padding-top:1.5rem; }
   .app-header { background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px 26px; margin-bottom:18px; }
   .app-header h1 { margin:0 0 6px; font-size:22px; color:var(--ink); padding:0; }
   .app-header p { margin:0; color:var(--muted); font-size:14px; }
@@ -69,9 +69,19 @@ st.markdown("""
   .sb.done { background:var(--ok-bg); color:var(--ok); } .sb.wait { background:#f2f4f7; color:var(--muted); }
   .sb.skip { background:var(--warn-bg); color:var(--warn); } .sb.fail { background:var(--err-bg); color:var(--err); }
   .note { font-size:12px; color:var(--muted); }
-  .drawing-box { border:1px solid var(--line); border-radius:8px; background:#fff; overflow:auto; max-height:600px; }
+  .drawing-box { border:1px solid var(--line); border-radius:8px; background:#fff; overflow:auto; max-height:460px; }
   .drawing-box img { display:block; width:100%; height:auto; }
-  .drawing-box.zoomed img { width:170%; max-width:none; }
+  .drawing-box.big { max-height:none; }
+  .drawing-box.zoomed img { width:200%; max-width:none; }
+  .drawing-box.big.zoomed { max-height:75vh; }
+  table.check { width:100%; border-collapse:collapse; font-size:13px; border:1px solid var(--line); border-radius:8px; }
+  table.check th { text-align:left; color:var(--muted); font-weight:500; background:#f9fafb; padding:8px 10px;
+                   border-bottom:1px solid var(--line); white-space:nowrap; }
+  table.check td { padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top;
+                   white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
+  table.check tr.mm td { background:#fef3f2; color:var(--err); }
+  table.check tr.unc td { background:#fef0c7; }
+  table.check td.nowrap { white-space:nowrap; }
   .detail { margin-top:12px; border-left:3px solid var(--accent); background:#f7f8fa; padding:12px 14px; border-radius:6px; font-size:14px; }
   .detail .k { color:var(--muted); font-size:12px; }
   .detail .unc { margin-top:6px; color:var(--warn); } .detail .mm { margin-top:6px; color:var(--err); }
@@ -205,6 +215,28 @@ def bundle_json(sample_id, extracted, meta, result):
         "비교_결과": result,
         "주의": "검증_상태는 미검증이다. 판정과 정정은 사람이 한다.",
     }, ensure_ascii=False, indent=2)
+
+
+def drawings_html(drawings, big=False, zoom=False):
+    """도면 이미지들을 HTML로. big=True 는 크게 보기 창용 (높이 제한 없음), zoom=True 는 2배."""
+    parts = []
+    for name, b in drawings:
+        if name.lower().endswith(".pdf"):
+            parts.append(f'<div class="note">PDF: {esc(name)} (미리보기 없음)</div>')
+            continue
+        mime = "image/png" if name.lower().endswith(".png") else "image/jpeg"
+        b64 = base64.b64encode(b).decode()
+        cls = "drawing-box" + (" big" if big else "") + (" zoomed" if zoom else "")
+        parts.append(f'<div class="{cls}"><img alt="{esc(name)}" src="data:{mime};base64,{b64}"></div>'
+                     f'<div class="note">{esc(name)}</div>')
+    return "".join(parts)
+
+
+@st.dialog("원본 도면", width=1400)
+def show_drawing_dialog():
+    """크게 보기 창. 닫기는 창 바깥을 누르거나 X 버튼."""
+    zoom = st.toggle("2배로 보기 (스크롤로 이동)", key="dialog_zoom")
+    st.markdown(drawings_html(st.session_state.run_drawings, big=True, zoom=zoom), unsafe_allow_html=True)
 
 
 def steps_html(steps):
@@ -498,18 +530,11 @@ with st.container(border=True):
         if result:
             mm_cells = {(d["행"], d["항목"]): d["기준 값"] for d in result["값 불일치 목록"]}
 
-        left, right = st.columns([1, 1.25])
+        left, right = st.columns([0.6, 1.7])  # 도면은 작게, 표는 넓게 (크게 보기는 창으로)
         with left:
-            zoom = st.toggle("원본 확대 보기")
-            for name, b in ss.run_drawings:
-                if name.lower().endswith(".pdf"):
-                    st.info(f"PDF: {name} (미리보기 없음)")
-                    continue
-                mime = "image/png" if name.lower().endswith(".png") else "image/jpeg"
-                b64 = base64.b64encode(b).decode()
-                st.markdown(f'<div class="drawing-box{" zoomed" if zoom else ""}"><img alt="{esc(name)}" '
-                            f'src="data:{mime};base64,{b64}"></div><div class="note">{esc(name)}</div>',
-                            unsafe_allow_html=True)
+            if st.button("원본 크게 보기", icon=":material/zoom_in:", key="open_drawing", width="stretch"):
+                show_drawing_dialog()
+            st.markdown(drawings_html(ss.run_drawings), unsafe_allow_html=True)
         with right:
             note = f"추출 결과 · {len(rows)}행 · 불확실 {len(unc)}건"
             if result:
@@ -568,16 +593,16 @@ with st.container(border=True):
         check_rows.sort(key=lambda x: (x["행"], 0 if x["구분"] == "기준값과 다름" else 1))
         st.markdown(f"**확인할 칸 전체** · 기준값과 다름 {len(mm_cells)}칸 · 불확실 {len(unc_cells)}칸")
         if check_rows:
-            cdf = pd.DataFrame(check_rows)
-            cdf["행"] = cdf["행"].astype(str)
-
-            def paint_check(frame):
-                return pd.DataFrame([["background-color:#fef3f2;color:#b42318" if g == "기준값과 다름"
-                                      else "background-color:#fef0c7"] * len(frame.columns)
-                                     for g in frame["구분"]], index=frame.index, columns=frame.columns)
-
-            st.dataframe(cdf.style.apply(paint_check, axis=None), hide_index=True, width="stretch",
-                         column_config={"설명": st.column_config.TextColumn(width="large")})
+            # 긴 설명이 잘리지 않도록 줄바꿈되는 HTML 표로 보여준다 (st.dataframe 칸은 한 줄로 잘림)
+            cols = ["구분", "행", "항목", "추출 값", "기준 값", "설명"]
+            head = "".join(f"<th>{c}</th>" for c in cols)
+            body = "".join(
+                f'<tr class="{"mm" if x["구분"] == "기준값과 다름" else "unc"}">'
+                + "".join(f'<td class="nowrap">{esc(x[c])}</td>' if c in ("구분", "행", "항목")
+                          else f"<td>{esc(x[c])}</td>" for c in cols) + "</tr>"
+                for x in check_rows)
+            st.markdown(f'<table class="check"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>',
+                        unsafe_allow_html=True)
         else:
             st.caption("확인할 칸이 없습니다." + (" 모든 칸이 기준값과 일치했습니다." if result else ""))
 
