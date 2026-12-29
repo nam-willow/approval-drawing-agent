@@ -21,5 +21,5 @@
 ## 함께 바뀐 파일 (2026-11-16)
 - .claude/agents/approval-extractor.md v2 → v2.1: 여러 장 도면은 페이지별 PNG를 순서대로 읽음, 여러 줄 셀은 공백 한 칸으로 이어 붙임, 개정 이력 표와 줄글은 추출 제외, manifest.csv와 생성 스크립트 읽기 금지, 다음 담당 compare_approval_v3.py
 
-## 반영하지 않은 문서
-- WORKFLOW_수정본_v2.md의 정책 표와 사유 코드 표는 정책 v1 기준 그대로다. 정책 v2 내용은 CLAUDE.md와 이 문서에 있다.
+## 문서 반영
+- WORKFLOW_수정본_v2.md의 정책 표와 사유 코드 표에도 정책 v2를 반영했다 (V2-9).
