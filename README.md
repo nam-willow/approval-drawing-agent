@@ -1,25 +1,57 @@
 # 승인원서 도면 추출 에이전트와 기준값 비교
 
-승인원서 도면에서 VLM 에이전트가 검사 기준표 값을 읽고, 규칙 스크립트가 기준값과 비교해 **값이 다른 항목만 사람이 확인하도록** 알려주는 프로젝트입니다.
+AI가 승인원서 도면에서 검사 기준표를 읽고, 규칙이 기준값과 비교해 **사람이 확인할 칸만 골라 주는** 프로젝트입니다.
 
-> 상태 (2026-12-30): 합성 도면 50장 중 48장을 추출해 정답 파일과 비교했고, 3,220칸의 값이 모두 같았습니다. 48장은 사람이 검수했습니다.
-> 남은 2장(draw_t5_09, draw_t5_10)과 8단계 검증 판정은 하지 않아 검증 상태는 "미검증"입니다.
-> 합성 자료만 사용합니다. 실제 도면의 정확도와 시간 절감은 측정하지 않았고 주장하지 않습니다.
+[웹 앱](https://approval-drawing-agent.streamlit.app/) · [워크플로우](approval_v2/WORKFLOW_수정본_v2.md) · [실행 기록](approval_v2/RUN_RECORD_v2.md) · [결정 기록](CLAUDE.md)
 
 ---
 
-## 무엇을 하나
+## 왜 만들었나
 
-| 단계 | 담당 | 하는 일 | 결과 |
-|---|---|---|---|
-| 4 | **AI 에이전트** (`approval-extractor` 지침. Claude Code Sub Agent 또는 웹 앱의 Claude API) | 도면 이미지에서 7개 항목 값을 읽음. 읽기 어려운 칸은 null과 불확실 목록에 기록. 기준값은 보지 않음 | `extracted_v2/<sample_id>.json` |
-| 5 | **규칙** (`compare_approval_v3.py`) | 추출값과 기준값을 비교해 값 불일치 목록과 보류 목록 작성 | 결과 JSON |
-| 6~8 | **사람** | 불일치를 도면과 대조해 판정, 원인 분류, 검증 상태 판정 | 확인 기록 |
+승인원서에서 추출한 값이 맞는지 확인하려면 담당자가 원문과 DB를 나란히 열고 눈으로 대조해야 했습니다. 대부분은 값이 맞는데도 모든 칸을 봐야 했고, 값이 다르면 추출이 틀렸는지 기준값이 틀렸는지 다시 찾아야 했습니다.
 
-추출 항목 7개: `item`, `lsl`, `usl`, `typ`, `Instrument Measuring`, `remark`, `guarantee`
+추출 오류는 값보다 도면의 레이아웃에 따라 생겼습니다. 값이 달라도 레이아웃이 같으면 잘 읽었고, 값이 같아도 레이아웃이 다르면 잘못 읽는 일이 있었습니다.
 
-한눈에 보는 흐름은 [approval_v2/workflow_v2.html](approval_v2/workflow_v2.html), 포트폴리오는 [approval_v2/portfolio_v2.html](approval_v2/portfolio_v2.html)입니다.
-전체 흐름과 보류 규칙은 [approval_v2/WORKFLOW_수정본_v2.md](approval_v2/WORKFLOW_수정본_v2.md), 운영 지침과 결정 기록은 [CLAUDE.md](CLAUDE.md)에 있습니다.
+그래서 여러 레이아웃의 도면을 읽고, 확인이 필요한 칸만 사람에게 알려주는 흐름을 직접 만들어 보기로 했습니다.
+
+## 어떻게 설계했나
+
+```
+도면 → AI 추출 → 규칙 비교 → 확인할 칸 표시 → 사람이 판정
+                    ↑
+             기준값 (파일 또는 DB)
+```
+
+| 담당 | 하는 일 |
+|---|---|
+| **AI** ([approval-extractor](.claude/agents/approval-extractor.md)) | 도면에서 7개 항목(`item`, `lsl`, `usl`, `typ`, `Instrument Measuring`, `remark`, `guarantee`)을 읽음. 애매한 칸은 불확실 목록에 적음 |
+| **규칙** ([compare_approval_v3.py](approval_v2/compare_approval_v3.py)) | 기준값과 칸마다 비교. 행 수나 순서가 다르거나 빈 칸이 있으면 보류 |
+| **사람** | 다르거나 불확실한 칸을 도면과 대조해 판정 |
+
+| 설계 결정 | 이유 |
+|---|---|
+| AI에게 기준값을 보여주지 않음 | 답을 보고 읽으면 비교하는 의미가 없음 |
+| 비교는 AI가 아닌 스크립트로 처리 | 같은 입력이면 항상 같은 결과가 나와야 함 |
+| 1234와 "1234"는 같은 값으로 처리 | 표기 차이까지 알리면 실제 오류를 찾기 어려움 |
+| 레이아웃 5종으로 합성 도면 50장 제작 | 실제 도면은 쓸 수 없고, 정답을 알아야 정확도를 확인할 수 있음 |
+
+## 어떤 결과가 나왔나
+
+합성 도면 50장 중 48장을 웹 앱으로 실행하고 직접 검수했습니다.
+
+| 확인한 것 | 결과 |
+|---|---|
+| 추출값과 정답 비교 | 3,220칸 모두 같음 |
+| 시험용으로 기준값에 넣은 값 오류 | 50칸 모두 찾음 (20장) |
+| 표기만 다른 기준값 (1.0과 "1" 등) | 불일치로 잘못 알린 칸 없음 (5장) |
+
+## 어떤 효과가 있나
+
+- **볼 칸이 줄어듭니다.** 비교가 끝난 40장의 2,576칸 중 사람이 볼 칸은 102칸(약 4%)이었습니다. 나머지 8장은 기준값의 행이나 빈 칸 문제로 보류됐습니다.
+- **어디가 문제인지 바로 보입니다.** 추출값과 기준값을 나란히 보여주므로 도면에서 그 칸만 찾아보면 됩니다.
+- **기준값의 오류도 찾습니다.** 추출이 정확하면 불일치는 기준값을 고쳐야 한다는 신호가 됩니다.
+
+실제 업무에서 줄어드는 시간은 아직 측정하지 않았습니다.
 
 ---
 
@@ -69,6 +101,34 @@ approval_v1/, v1_new/, results_v1/     v1 (JSON 복사 방식) 자료와 결과
   ```
 - 에이전트 실행에는 Claude Code가 필요합니다. 이 폴더를 Claude Code로 열면 `.claude/agents/approval-extractor.md`가 Sub Agent로 잡힙니다.
 
+### 키와 접속 정보
+화면에서 **샘플 불러오기**만 볼 때는 아무 키도 필요 없습니다. 쓰려는 기능에 맞는 값만 넣으세요.
+
+| 하려는 일 | 필요한 값 | 넣는 곳 |
+|---|---|---|
+| 웹 앱에서 도면을 새로 추출 | `ANTHROPIC_API_KEY` | `.streamlit/secrets.toml` |
+| 웹 앱에서 DB 샘플 사용, 결과 저장 | `DATABASE_URL` | `db/.env` |
+| 시연 자료를 DB에 넣기 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (SSL이 필요하면 `DB_SSLMODE`) | `db/.env` |
+
+`.streamlit/secrets.toml` (새로 만들기)
+```toml
+ANTHROPIC_API_KEY = "<Anthropic Console에서 발급한 키>"
+```
+
+`db/.env` (`db/.env.example`을 복사해 값 채우기)
+```
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=postgres
+DB_USER=postgres
+DB_PASSWORD=<비밀번호>
+DATABASE_URL=postgresql://postgres:<비밀번호>@localhost:5432/postgres
+```
+
+- `DATABASE_URL`에는 `DB_*`와 같은 DB를 적습니다. 비밀번호에 `@`, `/`, `#` 같은 문자가 있으면 URL 인코딩합니다 (예: `@` → `%40`).
+- Streamlit Community Cloud에서는 파일 대신 앱 설정의 **Secrets**에 `ANTHROPIC_API_KEY`를 넣습니다.
+- 두 파일은 `.gitignore`에 있어 Git에 올라가지 않습니다. 키와 비밀번호를 코드나 문서에 적지 마세요.
+
 ### 1. 합성 도면 만들기 (이미 생성되어 있음)
 ```bash
 python approval_v2/make_synthetic_drawings.py --seed 20261116
@@ -107,7 +167,7 @@ streamlit run webapp/app.py
 | 직접 올리기 | Claude API가 도면을 새로 읽음 | 실행마다 발생 |
 | DB에서 샘플 선택 (DB 연결 시) | Claude API가 도면을 새로 읽음 | 실행마다 발생 |
 
-- API 키는 운영자 키만 씁니다. 배포 서버는 Streamlit Secrets, 로컬은 `.streamlit/secrets.toml` 또는 환경 변수에 `ANTHROPIC_API_KEY`를 둡니다. 키는 Git에 올리지 않습니다.
+- 방문자는 키를 입력하지 않습니다. 운영자가 넣은 키로 실행합니다.
 - 공개 배포 중에는 누구나 운영자 키로 추출할 수 있습니다. Console 사용 한도를 걸고 시연이 끝나면 비공개로 돌립니다.
 - 실행 결과는 `webapp_runs/`에 저장되고 화면에서 JSON으로 받을 수 있습니다. 배포 서버의 기록은 임시입니다.
 
@@ -117,9 +177,7 @@ streamlit run webapp/app.py
 ```bash
 # 1) 테이블 만들기 (이미 있으면 그대로 둠)
 docker exec -i postgres psql -U postgres -d postgres < db/schema.sql
-# 2) 접속 정보: db/.env.example 을 db/.env 로 복사해 값을 채우고 한 줄 추가 (.env 는 .gitignore 대상)
-#    DB_HOST 등은 적재 스크립트가, DATABASE_URL 은 웹 앱이 씀
-#    DATABASE_URL=postgresql://postgres:<비밀번호>@localhost:5432/postgres
+# 2) db/.env 채우기 (위 "키와 접속 정보" 참고)
 # 3) 도면 목록과 기준값 넣기 (mentor_demo/). 적재 스크립트는 psycopg2 를 따로 씀
 pip install psycopg2-binary
 python db/load_mentor_demo.py
@@ -140,6 +198,7 @@ python scripts/verify_db_parity.py
 
 ## 한계
 
+- 최종 검증 판정은 아직 하지 않아 결과 파일의 검증 상태는 "미검증"입니다.
 - 합성 도면은 실제 도면보다 깔끔합니다. 48장의 결과는 실제 도면 정확도의 근거가 아닙니다.
 - 기준값과 추출값이 똑같이 틀리면 "일치"로 나와 잡히지 않습니다.
 - Sub Agent와 웹 앱의 결과가 같은 것은 `draw_t1_01` 1장에서만 확인했습니다.
