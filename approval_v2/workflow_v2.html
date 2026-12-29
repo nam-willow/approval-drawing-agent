@@ -108,7 +108,7 @@ code{background:var(--purple-soft);padding:1px 5px;border-radius:4px;font-size:.
 <section class="hero">
   <p class="eyebrow">WORKFLOW v2 · 2026-12-30 기준</p>
   <h1>승인원서 도면 추출과 기준값 비교 흐름</h1>
-  <p>도면에서 읽은 값과 기준값을 비교해, 값이 다른 칸을 사람이 확인하도록 알려줍니다. 자세한 규칙은 <a href="WORKFLOW_수정본_v2.md">WORKFLOW_수정본_v2.md</a>에 있습니다.</p>
+  <p>도면에서 읽은 값과 기준값을 비교해, 값이 다른 칸을 사람이 확인하도록 알려줍니다. 자세한 규칙은 <a href="WORKFLOW_수정본_v2.md">WORKFLOW_수정본_v2.md</a>에, 실행 결과는 <a href="RUN_RECORD_v2.md">실행 기록</a>에 있습니다.</p>
   <div class="flow" id="flow">
 <div class="node"><div class="k">0~2단계 · 사람</div><div class="t">도면과 기준값 준비</div><div class="d">원본 백업, 정책 확인, sample_id와 행 수 맞추기</div></div>
 <div class="arrow">↓</div>
@@ -147,14 +147,6 @@ code{background:var(--purple-soft);padding:1px 5px;border-radius:4px;font-size:.
   <p class="note">나머지 보류 코드는 WORKFLOW_수정본_v2.md의 사유 코드 표에 있습니다.</p>
 </section>
 
-<section>
-  <h2>현재 진행 상황</h2>
-  <div class="tw"><table><thead><tr><th scope="col">항목</th><th scope="col">상태</th></tr></thead><tbody><tr><td>합성 도면 50장과 정답</td><td>완료</td></tr><tr><td>4단계 추출</td><td>48장 완료. draw_t5_09, draw_t5_10 남음</td></tr><tr><td>정답과 비교</td><td>48장 3,220칸 모두 값 일치</td></tr><tr><td>6단계 사람 검수</td><td>48장 완료. 잘못 추출한 값 없음</td></tr><tr><td>7단계 원인 분류</td><td>추출 오류가 없어 분류할 대상 없음</td></tr><tr><td>8단계 검증 판정</td><td>아직 안 함 (미검증)</td></tr><tr><td>웹 앱</td><td>Streamlit Community Cloud 배포 완료</td></tr><tr><td>DB</td><td>로컬 PostgreSQL 연동 완료</td></tr><tr><td>AWS (EC2 + RDS)</td><td>진행 중</td></tr></tbody></table></div>
-  <h3>시연용 기준값과 비교한 결과 (48장)</h3>
-  <p>값 불일치는 모두 추출이 아니라 기준값에 넣어 둔 오류에서 나왔습니다.</p>
-  <div class="tw"><table><thead><tr><th scope="col">기준값 상태</th><th scope="col">장수</th><th scope="col">비교 결과</th></tr></thead><tbody><tr><td>정상</td><td>13</td><td>모두 완료, 값 불일치 0</td></tr><tr><td>표기만 다름 (1.0과 "1" 등)</td><td>5</td><td>모두 완료, 값 불일치 0</td></tr><tr><td>값 오류를 넣음</td><td>20</td><td>바꿔 둔 50칸만 값 불일치</td></tr><tr><td>행 순서, 행 빠짐, 빈 칸</td><td>8</td><td>모두 보류</td></tr><tr><td>샘플명 다름</td><td>2</td><td>기대는 보류, 실제는 완료. 시연 CSV에 원래 이름이 들어 있던 자료 문제</td></tr></tbody></table></div>
-  <p class="note">합성 도면 기준입니다. 실제 도면의 정확도와 시간 절감은 측정하지 않았습니다. 근거: <a href="RUN_RECORD_v2.md">실행 기록 R8</a></p>
-</section>
 </main>
 
 <script>

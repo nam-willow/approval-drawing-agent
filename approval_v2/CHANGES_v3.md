@@ -23,3 +23,25 @@
 
 ## 문서 반영
 - WORKFLOW_수정본_v2.md의 정책 표와 사유 코드 표에도 정책 v2를 반영했다 (V2-9).
+
+## 워크플로우 변경 기록 (v1 → v2, WORKFLOW_수정본_v2.md에서 옮김)
+
+| ID | 변경 전 (v1) | 변경 후 (v2) | 파일 |
+|---|---|---|---|
+| V2-1 | 입력: 합성 JSON 복사 | 입력: 도면 이미지/PDF, VLM 추출 | agents/approval-extractor.md v1 → v2 |
+| V2-2 | 기준값: answer_key JSON만 | 기준값: JSON, CSV, XLSX (read_reference_values 함수로 분리) | compare_approval_v1.py → compare_approval_v2.py |
+| V2-3 | 비교 로직 | 변경 없음 (정책 v1, 값/타입 판정, 보류 규칙 그대로) | compare_approval_v2.py |
+| V2-4 | 사유 코드 8개 | READ_FAIL, REFERENCE_EMPTY 추가 | 본 문서, CLAUDE.md v2 |
+| V2-5 | 결과에 스크립트 버전 없음 | "스크립트_버전": v2 추가 | compare_approval_v2.py |
+| V2-6 | DB 연결 가정 없음, 파일 입력 미정 | 기준값 파일 형식 정의 | CLAUDE.md v2 |
+| V2-7 | 샘플 JSON에 "구조화 입력이라 추출 미검증" 주의 | VLM 추출 미검증 주의로 변경, 불확실 항목 목록 추가 | agents/approval-extractor.md v2 |
+| V2-8 | 정답 표 1개 파일 | 같은 내용을 CSV, XLSX로 내보냄 | reference/ 폴더 (신규) |
+| V2-9 (2026-11-16) | 정책 v1: 값과 타입 판정, 타입 열 없으면 보류 | 정책 v2: 값만 판정, 타입은 참고, 기준값 라벨 추가 | compare_approval_v3.py, CHANGES_v3.md, 본 문서 |
+| V2-10 (2026-11-16) | 입력 PNG, JPG, PDF | PDF는 페이지별 PNG로 읽음 (poppler 없음) | 본 문서, CLAUDE.md, approval-extractor.md |
+| V2-11 (2026-11-16) | 4단계 규칙: 7개 항목 읽기, null과 불확실 목록 | 4단계 추출 규칙 추가 (표 선택, 여러 장 표, 여러 줄 셀, 표 밖 줄글 제외) | 본 문서, approval-extractor.md v2.1 |
+| V2-13 (2026-11-16) | 6단계 보조 에이전트(approval-review-prep) 추가 검토 | 철회. 6단계는 정우님 담당 그대로. 이유: 그 에이전트가 불일치 칸을 도면에서 다시 읽어 추출이 두 번 일어남 (정우님은 추출을 한 번만 하기로 결정) | 정의 파일 삭제, 본 문서와 CLAUDE.md 원래대로 |
+| V2-12 (2026-11-16) | 합성 도면 없음 | 합성 도면 50장 (유형 5개 × 10장)과 정답 파일 | make_synthetic_drawings.py, synthetic_drawings/, reference/ |
+| V2-14 (2026-11-16) | 실행 경로: Claude Code만 | 웹 앱 추가 (같은 지침과 비교 스크립트), Streamlit Community Cloud 배포 | webapp/app.py, webapp/extractor.py |
+| V2-15 (2026-11-27) | 기준값: 파일만 | PostgreSQL 기준값과 실행 결과 저장 추가 (선택) | webapp/db.py, db/, scripts/verify_db_parity.py, mentor_demo/ |
+| V2-16 (2026-12-30) | 실행 현황: 추출 전 | 48장 추출과 검수 결과 반영, 결정된 확인 질문 정리 | 본 문서, workflow_v2.html, portfolio_v2.html |
+| V2-17 (2026-12-30) | 워크플로우 문서에 결정, 변경 기록, 작동 확인이 함께 있음 | 겹치는 내용을 지우고 변경 기록을 이 문서로 옮김 | WORKFLOW_수정본_v2.md, README.md |

@@ -21,12 +21,6 @@
 한눈에 보는 흐름은 [approval_v2/workflow_v2.html](approval_v2/workflow_v2.html), 포트폴리오는 [approval_v2/portfolio_v2.html](approval_v2/portfolio_v2.html)입니다.
 전체 흐름과 보류 규칙은 [approval_v2/WORKFLOW_수정본_v2.md](approval_v2/WORKFLOW_수정본_v2.md), 운영 지침과 결정 기록은 [CLAUDE.md](CLAUDE.md)에 있습니다.
 
-### 비교 정책 v2
-- 값만 판정합니다. 숫자든 문자열이든 값이 같으면 일치입니다 (1234와 "1234", 13과 13.0은 일치).
-- 숫자와 글자가 섞이면 불일치입니다 (1234와 "가나다라").
-- 문자열은 앞뒤 공백만 제거하고 대소문자는 구분합니다.
-- 행은 순서로 맞추고, item이 다르면 보류합니다.
-
 ---
 
 ## 폴더 구조
@@ -93,39 +87,32 @@ Claude Code에서 sample_id와 도면 경로를 지정해 요청합니다.
 
 ### 3. 기준값과 비교 (5단계)
 ```bash
+mkdir results_v3   # 처음 한 번만
 python approval_v2/compare_approval_v3.py --sample extracted_v2/draw_t1_01.json --reference approval_v2/reference/reference_drawings.csv --sample-name draw_t1_01 --out results_v3/draw_t1_01_result.json
 ```
 - 기준값은 CSV, XLSX, JSON 중 하나를 씁니다.
 - `--out` 파일이 이미 있으면 멈춥니다 (처음 결과를 덮어쓰지 않음).
 - 결과의 `검증_상태`는 항상 "미검증"입니다. 판정은 사람이 합니다.
 
-### 4. 웹 앱 (업로드 → 추출 → 비교 화면)
-Claude Code 없이 브라우저에서 같은 흐름을 실행하는 화면입니다 (`webapp/`).
-
-| 파일 | 역할 |
-|---|---|
-| `webapp/app.py` | Streamlit 화면: 도면과 기준값 업로드 → 4단계 추출 → 5단계 비교 → 결과 표시와 JSON 저장 |
-| `webapp/db.py` | `DATABASE_URL`이 있을 때 DB 샘플과 기준값 조회, 실행 결과 저장 (아래 5번) |
-| `webapp/extractor.py` | 4단계 추출을 Claude API로 실행. 지침은 `.claude/agents/approval-extractor.md`를 그대로 읽어 system 프롬프트로 씀 (복사본 없음) |
+### 4. 웹 앱
+브라우저에서 같은 흐름을 실행합니다. 배포 주소: https://approval-drawing-agent.streamlit.app/
 
 ```bash
 streamlit run webapp/app.py
 ```
-- 화면 구성: 1. 입력 (도면, 기준값) → 2. 실행 (추출하기: 입력 확인 → 추출 → 비교 → 결과) → 3. 결과 (원본 도면과 추출값 나란히, 불확실·불일치 칸 표시, 행 상세, 원본 확대). 별도로 만든 프로토타입 `portfolio_prototype_upload.html`(저장소에는 없음)의 구성을 따랐습니다.
-- **DB에서 샘플 선택** (DB 연결 시): 고른 샘플의 도면을 Claude API로 새로 읽고 DB 기준값과 비교합니다. 실행마다 비용이 듭니다.
-- **샘플 불러오기**: `extracted_v2/`에 저장된 추출 결과와 샘플 기준값으로 흐름을 보여줍니다. API를 호출하지 않아 비용이 없습니다.
-- **직접 올리기**: Claude API로 도면을 새로 읽습니다. 호출마다 비용이 듭니다.
-  - API 키는 **운영자 키만** 씁니다. 사용자는 키를 입력하지 않습니다. 배포 서버는 Streamlit Secrets에, 로컬은 `.streamlit/secrets.toml` 또는 환경 변수에 `ANTHROPIC_API_KEY`를 둡니다 (`secrets.toml`은 `.gitignore`로 제외).
-  - 서버에 키가 없으면 직접 올리기는 막히고 샘플만 됩니다.
-  - 공개 배포 중에는 누구나 운영자 키로 추출할 수 있으므로, Console 사용 한도를 걸고 시연이 끝나면 비공개로 돌립니다.
-  - 모델: `claude-opus-5-5`, effort `high`, 응답은 JSON 스키마(structured outputs)로 받습니다.
-  - 모델이 요청을 거절하면 서버 측 대체 모델로 다시 시도합니다 (`fallbacks="default"`).
-  - PDF는 API가 직접 읽으므로 웹 앱에서는 페이지별 PNG가 없어도 됩니다.
-- 실행 결과는 `webapp_runs/<시각>_<sample_id>/`에 새 폴더로 저장됩니다 (extracted.json, result.json, meta.json). 로컬 기록이라 Git에는 올리지 않습니다.
-- 판정, 정정, 원인 분류는 화면에서 하지 않습니다. 사람이 결과 JSON과 도면을 보고 합니다.
+
+| 입력 방식 | 추출 | API 비용 |
+|---|---|---|
+| 샘플 불러오기 | 저장된 결과 사용 | 없음 |
+| 직접 올리기 | Claude API가 도면을 새로 읽음 | 실행마다 발생 |
+| DB에서 샘플 선택 (DB 연결 시) | Claude API가 도면을 새로 읽음 | 실행마다 발생 |
+
+- API 키는 운영자 키만 씁니다. 배포 서버는 Streamlit Secrets, 로컬은 `.streamlit/secrets.toml` 또는 환경 변수에 `ANTHROPIC_API_KEY`를 둡니다. 키는 Git에 올리지 않습니다.
+- 공개 배포 중에는 누구나 운영자 키로 추출할 수 있습니다. Console 사용 한도를 걸고 시연이 끝나면 비공개로 돌립니다.
+- 실행 결과는 `webapp_runs/`에 저장되고 화면에서 JSON으로 받을 수 있습니다. 배포 서버의 기록은 임시입니다.
 
 ### 5. DB 연결 (로컬 PostgreSQL, 선택)
-`DATABASE_URL`이 있으면 웹 앱에 **DB에서 샘플 선택**이 생깁니다. 고른 샘플의 도면은 `samples.drawing_key` 경로에서, 기준값은 `reference_rows`에서 읽고, 비교는 같은 `compare_approval_v3.py`로 합니다. 직접 올리기로 실행한 결과도 DB에 저장합니다. 실행 기록은 로컬 폴더와 함께 `extraction_runs`, `extracted_rows`, `uncertain_cells`, `comparisons`, `findings`에 저장됩니다. `DATABASE_URL`이 없으면 지금처럼 직접 올리기만 씁니다.
+`DATABASE_URL`이 있으면 웹 앱이 도면 경로와 기준값을 DB에서 읽고, 실행 결과를 DB에도 저장합니다. 테이블 설명은 `db/schema.sql`에 있습니다.
 
 ```bash
 # 1) 테이블 만들기 (이미 있으면 그대로 둠)
@@ -139,30 +126,20 @@ python db/load_mentor_demo.py
 # 4) 파일 방식과 DB 방식의 비교 결과가 같은지 확인 (API 호출 없음, DB에 쓰지 않음)
 python scripts/verify_db_parity.py
 ```
-- `comparisons.ref_version`이 0이면 화면에서 올린 기준값 파일로 비교한 기록입니다.
-- DB에는 불일치와 보류만 저장합니다. "전체 비교"를 포함한 result.json 전체는 `webapp_runs/`와 내려받기 파일에 있습니다.
-- `reviews`(사람의 판정)는 앱이 쓰지 않습니다.
 
 ---
 
-## 현재 진행 상황
+## 남은 일
 
-- [x] 합성 도면 50장과 정답 파일 생성
-- [x] 비교 스크립트 v3 (정책 v2) 작동 확인
-- [x] 에이전트 첫 실행: `draw_t1_01` 추출 완료, 사람 검수 완료
-- [ ] Sub Agent가 추출한 `draw_t1_01`의 5단계 비교 정식 실행 (`results_v3/`)
-- [x] 웹 앱으로 48장 추출과 비교, 사람 검수 (정답과 3,220칸 모두 같음, 실행 기록 R8)
-- [ ] 남은 2장(draw_t5_09, draw_t5_10) 추출. 50장을 마친 뒤 목표(정확도 96% 이상, 놓친 오류 0%) 달성 여부 판정
+- [ ] 남은 2장(draw_t5_09, draw_t5_10) 추출 후 목표(정확도 96% 이상, 놓친 오류 0%) 달성 여부 판정
 - [ ] 8단계 검증 상태 판정
-- [x] 웹 앱 화면 (데모 모드로 로컬 동작 확인)
-- [x] 웹 앱 추출 모듈로 Claude API 실제 호출 확인 (draw_t1_01 1장, 실행 기록 R6)
-- [x] Streamlit Community Cloud 배포
-- [x] PostgreSQL 연동 (로컬): DB 샘플 선택, DB 기준값 비교, 실행 결과 저장
-- [ ] AWS 배포 (EC2 + RDS): 진행 중
+- [ ] Sub Agent가 추출한 `draw_t1_01`의 5단계 비교 정식 실행
+- [ ] AWS 배포 (EC2 + RDS, 진행 중)
+
+끝난 일은 [실행 기록](approval_v2/RUN_RECORD_v2.md)에 있습니다.
 
 ## 한계
 
-- 48장의 결과는 합성 도면에서만 나온 것입니다. 합성 도면은 실제 도면보다 깔끔하므로 실제 도면 정확도의 근거가 아닙니다.
-- 기준값이 틀리면, 같은 방식으로 틀린 추출은 "일치"로 나와 잡히지 않습니다.
-- 48장은 모두 "DB에서 샘플 선택"으로 실행했습니다. 직접 올리기로 실제 추출한 기록은 `webapp_runs/`에 없습니다.
-- 웹 앱의 추출은 Claude Code의 Sub Agent와 같은 지침을 쓰지만 실행 환경이 다릅니다 (파일 도구 없음, PDF 직접 읽기). 두 경로의 결과가 같은 것은 `draw_t1_01` 1장에서만 확인했습니다.
+- 합성 도면은 실제 도면보다 깔끔합니다. 48장의 결과는 실제 도면 정확도의 근거가 아닙니다.
+- 기준값과 추출값이 똑같이 틀리면 "일치"로 나와 잡히지 않습니다.
+- Sub Agent와 웹 앱의 결과가 같은 것은 `draw_t1_01` 1장에서만 확인했습니다.
